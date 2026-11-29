@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
+import { APP_NAME } from "@/lib/brand";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,7 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FlowDesk",
+  // Pages set a short title; the template adds the app name.
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description:
     "Tasks, GST invoices, scope of work and client chat in one workspace for Indian businesses and freelancers.",
 };

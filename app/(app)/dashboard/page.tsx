@@ -10,7 +10,7 @@ import { AuthNotice } from "@/app/auth/_components/auth-notice"
 import { signOut } from "@/app/auth/actions"
 import { createClient } from "@/lib/server"
 
-export const metadata: Metadata = { title: "Dashboard · FlowDesk" }
+export const metadata: Metadata = { title: "Dashboard" }
 
 // Placeholder until the real dashboard is built. The static shell renders at
 // once; the session read streams in behind <Suspense> (cacheComponents).

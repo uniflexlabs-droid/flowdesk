@@ -10,7 +10,7 @@ import { createClient } from "@/lib/server"
 
 import { WorkspaceForm } from "./_components/workspace-form"
 
-export const metadata: Metadata = { title: "Set up your workspace · FlowDesk" }
+export const metadata: Metadata = { title: "Set up your workspace" }
 
 // For signed-in people without a workspace (Google or magic-link sign-ups).
 export default function OnboardingPage() {

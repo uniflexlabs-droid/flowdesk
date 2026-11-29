@@ -91,6 +91,8 @@ function isPublicPath(pathname: string) {
     pathname === '/auth' ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/login') ||
+    // Dev-only component gallery: no data, and a 404 in production (lib/styleguide.ts).
+    pathname === '/styleguide' ||
     // the OAuth consent route sends unauthenticated visitors to the login page
     // itself, so that it can preserve the authorization in the `next` parameter
     pathname === '/oauth/consent'

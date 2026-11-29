@@ -22,4 +22,20 @@ Node `>=26`, pnpm 12.
 | `pnpm test:e2e` | Playwright + axe; builds and starts the app on port 3100 |
 | `pnpm db:types` | Regenerates `lib/database.types.ts` |
 
+## CI and environments
+
+| Workflow | When | What |
+|---|---|---|
+| `.github/workflows/ci.yml` | Every PR and every push to `main` | install → typecheck → lint → unit and component tests → push migrations to DEV → database tests → integration tests → build → end-to-end tests → `pnpm audit --audit-level high` (mvp-plan §5.6) |
+| `.github/workflows/nightly.yml` | 02:00 IST, or by hand from the Actions tab | Full end-to-end suite on `main`, desktop and 360 px |
+
+Both run against the hosted Supabase **DEV** project (ADR-0008) and share the concurrency group `dev-database`, so runs queue instead of testing DEV at the same time. There is no staging project yet (`docs/STATE.md`, 2026-11-29); Vercel previews use DEV too.
+
+**GitHub secrets**, in the repository environment `dev` (Settings → Environments):
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DEV_PROJECT_REF`, `SUPABASE_DEV_DB_PASSWORD`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `TEST_USER_A_EMAIL`, `TEST_USER_A_PASSWORD`, `TEST_USER_B_EMAIL`, `TEST_USER_B_PASSWORD`.
+
+**Vercel** (project `flowdesk`, connected to this repo): every PR gets a preview deployment; `vercel.json` pins functions to `bom1` (Mumbai). Preview environment variables are the ones in `.env.example`, with DEV values. `NEXT_PUBLIC_SITE_URL` is required for production builds; for previews set it to the project's preview branch domain and add that domain to DEV's Auth redirect URLs.
+
+**A failed run:** open the run in the Actions tab; the first red step is the failure. For end-to-end failures, download the `playwright-report` artifact and open `playwright-report/index.html` (traces and screenshots are kept for failed tests).
+
 How the project is built, unit by unit: `CLAUDE.md`, `docs/implementation/mvp-plan.md` and `docs/STATE.md`.

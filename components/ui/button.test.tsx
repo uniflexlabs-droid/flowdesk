@@ -25,4 +25,20 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled()
     expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(true)
   })
+
+  it("while loading, is busy, keeps its label and blocks clicks", () => {
+    const onClick = vi.fn()
+    render(
+      <Button onClick={onClick} loading>
+        Save client
+      </Button>,
+    )
+    const button = screen.getByRole("button", { name: "Save client" })
+    expect(button.getAttribute("aria-busy")).toBe("true")
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+    // Stays focusable so keyboard users don't lose their place.
+    button.focus()
+    expect(document.activeElement).toBe(button)
+  })
 })

@@ -78,6 +78,11 @@
   --radius-col: 1.25rem; /* 20px  board columns, client cards */
   --radius-panel: 1.5rem; /* 24px  hero panels, portal hero */
 
+  /* Popovers, menus and the drag ghost are the only things that float (DESIGN.md 2). */
+  --shadow-pop: 0 12px 32px -12px rgba(14, 14, 14, 0.25);
+  /* Switch thumb lift (prototype .sw i). */
+  --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.2);
+
   --ease-flow: var(--ease);
   --ease-spring: var(--spring);
 }

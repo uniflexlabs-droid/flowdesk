@@ -10,7 +10,7 @@ import { AuthCard, AuthIconTile } from "../_components/auth-card"
 import { ResendButton } from "../_components/resend-button"
 import { param } from "../_components/search-params"
 
-export const metadata: Metadata = { title: "Check your email · FlowDesk" }
+export const metadata: Metadata = { title: "Check your email" }
 
 // Shown after sign-up, a sign-in link request and a reset request. The same
 // screen appears whether or not the account exists.

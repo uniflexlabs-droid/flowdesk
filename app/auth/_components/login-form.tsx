@@ -21,6 +21,7 @@ import { ResendButton } from "./resend-button"
 import { RoleSwitch, type SignInRole } from "./role-switch"
 import { SubmitButton } from "./submit-button"
 import { useAuthSubmit } from "./use-auth-submit"
+import { APP_NAME } from "@/lib/brand"
 
 export function LoginForm({ next, sessionExpired }: { next?: string; sessionExpired?: boolean }) {
   const [role, setRole] = useState<SignInRole>("workspace")
@@ -149,7 +150,7 @@ export function LoginForm({ next, sessionExpired }: { next?: string; sessionExpi
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          New to FlowDesk?{" "}
+          New to {APP_NAME}?{" "}
           <Link
             href={next ? `/auth/sign-up?next=${encodeURIComponent(next)}` : "/auth/sign-up"}
             className={buttonVariants({ variant: "link", className: "text-sm" })}

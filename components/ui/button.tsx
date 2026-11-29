@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { LoaderCircleIcon } from "lucide-react"
 
 // FlowDesk button (DESIGN.md 1.4). Pill shape, weight 600, 1.5px border so every
 // variant keeps the same box size. Keyboard focus uses the global violet outline.
@@ -43,18 +44,31 @@ const buttonVariants = cva(
   }
 )
 
+// `loading` (§4.3 "Saving"): shows a spinner before the label, sets aria-busy
+// and blocks clicks so a form can't be sent twice. The button stays focusable,
+// so keyboard focus isn't lost while it works.
 function Button({
   className,
   variant = "default",
   size = "default",
+  loading = false,
+  disabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & { loading?: boolean }) {
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      focusableWhenDisabled={loading}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {loading ? <LoaderCircleIcon strokeWidth={1.8} aria-hidden="true" className="animate-spin" /> : null}
+      {children}
+    </ButtonPrimitive>
   )
 }
 

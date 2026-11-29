@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { AuthCard, AuthIconTile } from "../_components/auth-card"
 import { param } from "../_components/search-params"
 
-export const metadata: Metadata = { title: "Something went wrong · FlowDesk" }
+export const metadata: Metadata = { title: "Something went wrong" }
 
 // Plain copy per reason and one action. Never shows raw Supabase error text.
 const REASONS = {

@@ -1,8 +1,10 @@
+import { APP_NAME } from "@/lib/brand"
+
 // One-time success messages passed through a redirect as ?notice=<key> and shown
 // as a toast by app/auth/_components/auth-notice.tsx.
 
 export const NOTICES = {
-  "email-confirmed": "Email confirmed. Welcome to FlowDesk.",
+  "email-confirmed": `Email confirmed. Welcome to ${APP_NAME}.`,
   "signed-in": "You're signed in",
   "password-updated": "Password updated",
   "signed-out": "Signed out",

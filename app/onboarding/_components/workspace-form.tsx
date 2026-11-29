@@ -6,7 +6,7 @@ import { useForm, useWatch } from "react-hook-form"
 
 import { FormAlert } from "@/app/auth/_components/form-alert"
 import { FormField } from "@/app/auth/_components/form-field"
-import { SegmentedChoice } from "@/app/auth/_components/role-switch"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { SubmitButton } from "@/app/auth/_components/submit-button"
 import { useAuthSubmit } from "@/app/auth/_components/use-auth-submit"
 import { workspaceSchema, type WorkspaceKind } from "@/lib/auth/schemas"
@@ -33,7 +33,7 @@ export function WorkspaceForm({
     <>
       {submit.banner ? <FormAlert tone={submit.banner.tone} message={submit.banner.message} /> : null}
       <form noValidate onSubmit={submit.onSubmit} aria-busy={submit.pending} className="grid gap-5.5">
-        <SegmentedChoice
+        <SegmentedControl
           label="What describes you"
           value={kind}
           disabled={submit.pending}

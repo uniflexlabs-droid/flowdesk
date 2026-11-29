@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { SignUpForm } from "../_components/sign-up-form"
 import { param } from "../_components/search-params"
 
-export const metadata: Metadata = { title: "Create your workspace · FlowDesk" }
+export const metadata: Metadata = { title: "Create your workspace" }
 
 export default function SignUpPage({ searchParams }: PageProps<"/auth/sign-up">) {
   return (

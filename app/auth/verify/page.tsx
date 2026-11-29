@@ -9,7 +9,7 @@ import { AuthCard } from "../_components/auth-card"
 import { param } from "../_components/search-params"
 import { VerifyCodeForm } from "../_components/verify-code-form"
 
-export const metadata: Metadata = { title: "Enter your code · FlowDesk" }
+export const metadata: Metadata = { title: "Enter your code" }
 
 export default function VerifyPage({ searchParams }: PageProps<"/auth/verify">) {
   return (
