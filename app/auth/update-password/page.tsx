@@ -10,7 +10,7 @@ import { createClient } from "@/lib/server"
 import { AuthCard } from "../_components/auth-card"
 import { UpdatePasswordForm } from "../_components/update-password-form"
 
-export const metadata: Metadata = { title: "Choose a new password · FlowDesk" }
+export const metadata: Metadata = { title: "Choose a new password" }
 
 // Reached from the recovery email through /auth/confirm, which sets a session.
 // Without one there is nothing to update, so the link must have expired.

@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { LoginForm } from "../_components/login-form"
 import { param } from "../_components/search-params"
 
-export const metadata: Metadata = { title: "Sign in · FlowDesk" }
+export const metadata: Metadata = { title: "Sign in" }
 
 // searchParams is request data, so the part that reads it streams in behind
 // <Suspense> (cacheComponents). The fallback keeps the card's footprint.

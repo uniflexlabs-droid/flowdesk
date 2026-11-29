@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/flowdesk/brand-lockup"
+import { APP_NAME } from "@/lib/brand"
 
 // Left half of the auth screens (DESIGN.md 4 "Login", prototype .lg-left):
 // dot grid on surface-2, flat colour tiles, hero headline, module pills, India line.
@@ -14,7 +15,7 @@ const MODULES = [
 export function AuthHero() {
   return (
     <section
-      aria-label="About FlowDesk"
+      aria-label={`About ${APP_NAME}`}
       className="bg-dot-grid flex flex-col justify-between gap-12 bg-surface-2 py-12 pr-12 pl-[max(3rem,env(safe-area-inset-left))]"
     >
       <BrandLockup />

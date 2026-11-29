@@ -4,10 +4,11 @@ import { join } from "node:path"
 import Image from "next/image"
 import Link from "next/link"
 import { cn } from "cn"
+import { APP_NAME, COMPANY_NAME, COMPANY_WORDMARK } from "@/lib/brand"
 
-// Brand lockup (DESIGN.md 3): logo, a 1px divider, then "FlowDesk" 14px 600 muted.
+// Brand lockup (DESIGN.md 3): logo, a 1px divider, then the app name 14px 600 muted.
 // Uses the brand file from public/brand when it exists; until the logo is added
-// it falls back to the "uniflex.lab" text wordmark. Server component only.
+// it falls back to the company text wordmark. Server component only.
 // The link is named by its visible text (WCAG 2.5.3), so no aria-label.
 
 const LOGO_CANDIDATES = ["uniflex-lab.svg", "logo.svg", "logo.png"]
@@ -25,7 +26,7 @@ export function BrandLockup({ className, href = "/" }: { className?: string; hre
       {logoFile ? (
         <Image
           src={`/brand/${logoFile}`}
-          alt="Uniflex Labs"
+          alt={COMPANY_NAME}
           width={120}
           height={20}
           className="block h-5 w-auto"
@@ -33,10 +34,10 @@ export function BrandLockup({ className, href = "/" }: { className?: string; hre
           priority
         />
       ) : (
-        <span className="text-[17px] leading-5 font-bold tracking-[-0.03em]">uniflex.lab</span>
+        <span className="text-[17px] leading-5 font-bold tracking-[-0.03em]">{COMPANY_WORDMARK}</span>
       )}
       <span className="border-l border-line-strong pl-3 text-sm leading-5 font-semibold text-muted-foreground">
-        FlowDesk
+        {APP_NAME}
       </span>
     </Link>
   )
