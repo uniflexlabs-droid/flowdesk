@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U01a — built and verified locally, not committed.
-**Next unit:** U01b — CI (GitHub Actions), Vercel in `bom1`, Supabase staging, Sentry source maps.
+**Current unit:** none; U01a merged (PR #2).
+**Next unit:** U01b — CI (GitHub Actions), Vercel in `bom1`, Supabase staging. No Sentry work (deferred to the beta gate).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -11,7 +11,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | Unit | Status | Note |
 |---|---|---|
 | U00 | Done | Merged in PR #1. Branch protection on `main` waits for CI (Q-03) |
-| U01 | Partly built | U01a built (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b not started |
+| U01 | Partly built | U01a done, merged in PR #2 (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b not started |
 | U02 | Partly built | Tokens and fonts; auth components restyled. `DESIGN.md` §0 checklist tracks the rest |
 | U03 | Partly built | `lib/client.ts`, `lib/server.ts`, `lib/middleware.ts`, `proxy.ts` |
 | U04, U05 | Not started | |
@@ -28,6 +28,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-11-29 | Keep `workspace_members` and `kind` | ADR-0007 |
 | 2026-11-29 | No local Supabase or Docker; tests against hosted DEV; no pgTAP | ADR-0008, A-16 |
 | 2026-11-29 | Final design is `docs/design/flowdesk-workspace-prototype.html` | mvp-plan §4.1 |
+| 2026-11-29 | Sentry account, DSN and source maps deferred to the beta gate. The U01a code stays in and is off without a DSN; later units call Sentry as planned and tests stub it | mvp-plan §6.3 beta gate, U01 |
 
 ## Open questions
 

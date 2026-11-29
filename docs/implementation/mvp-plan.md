@@ -1085,7 +1085,7 @@ Before the first real studio uses FlowDesk:
 - [ ] The CA has reviewed a sample tax invoice, retainer invoice and credit note (A-13), and changes are made.
 - [ ] Production Supabase (Pro, Mumbai): backups on, a restore tested on a copy.
 - [ ] Resend domain verified (SPF, DKIM, DMARC); auth emails use custom SMTP.
-- [ ] Sentry and PostHog receiving events from production, with PII scrubbed.
+- [ ] Sentry and PostHog receiving events from production, with PII scrubbed. Sentry's project, DSN (in Vercel) and source-map upload are set up here, deferred from U01b (`STATE.md`, 2026-11-29).
 - [ ] Terms of Service and Privacy Policy pages live and linked from sign-up.
 - [ ] Beta studios are on a plan assigned by hand (U10); no payment collection yet.
 ---
@@ -1146,7 +1146,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - `supabase/config.toml` (exists) as the record of auth settings: site URL, redirect URLs, email confirmation on. Applied to DEV and staging with `supabase config push`.
 - `lib/env.ts`: Zod schema for every variable; the app refuses to start when one is missing. `.env.example` and `.env.test.example` (both exist; extend them).
 - Scripts: `dev`, `build`, `typecheck`, `lint`, `test`, `test:int`, `db:test`, `test:e2e`, `db:types` (`dev`, `build`, `typecheck`, `lint`, `test`, `db:test`, `db:types` exist). No `db:reset`: there is no local database, and DEV is never reset.
-- Sentry initialised (server and client) with PII scrubbing. No product events yet.
+- Sentry initialised (server and client) with PII scrubbing, off without a DSN. No product events yet. The Sentry project, DSN and source maps wait for the beta gate (`STATE.md`, 2026-11-29).
 - GitHub Actions per §5.6. Vercel project with functions in `bom1`; preview deployments per PR. Supabase staging project (Mumbai) linked for migrations.
 - The root page `/` redirects to `/auth/login` (today it shows a token check page; that content moves to the styleguide in U02).
 
