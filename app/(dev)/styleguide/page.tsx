@@ -1,4 +1,12 @@
+import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
+import { APP_NAME } from "@/lib/brand"
+
+import { serverEnv } from "@/lib/env"
+import { isStyleguideEnabled } from "@/lib/styleguide"
+
+import { Patterns } from "./_components/patterns"
+import { Primitives } from "./_components/primitives"
 
 const colours = [
   { name: "ink", className: "bg-ink" },
@@ -27,8 +35,11 @@ const rupees = new Intl.NumberFormat("en-IN", {
   currency: "INR",
 });
 
-// Token check, moved from / in U01a. U02 builds the component gallery here.
+// Token check (moved from / in U01a), then the U02 component gallery.
 export default function Styleguide() {
+  // Dev only (DESIGN.md 1.6): a 404 in production unless the test server opens it.
+  if (!isStyleguideEnabled(process.env.NODE_ENV, serverEnv().STYLEGUIDE_ENABLED)) notFound();
+
   return (
     <main className="mx-auto flex w-full max-w-330 flex-col gap-6 p-8">
       <header className="flex flex-col gap-3">
@@ -37,7 +48,7 @@ export default function Styleguide() {
           Token check
         </p>
         <h1 className="text-[40px] leading-11 font-bold tracking-[-0.045em] text-balance text-ink">
-          FlowDesk <span className="rounded-xl bg-lilac px-2">design tokens</span>
+          {APP_NAME} <span className="rounded-xl bg-lilac px-2">design tokens</span>
         </h1>
         <p className="max-w-[62ch] text-base text-muted-foreground">
           If this page shows Geist, lilac highlights and soft rounded cards, the
@@ -115,9 +126,12 @@ export default function Styleguide() {
         </div>
       </section>
 
-      <p className="text-xs text-dim">
+      <p className="text-xs text-muted-foreground">
         Tab through the buttons to see the violet focus ring.
       </p>
+
+      <Primitives />
+      <Patterns />
     </main>
   );
 }

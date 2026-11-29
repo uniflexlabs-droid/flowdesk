@@ -20,6 +20,8 @@ const publicSchema = z.object({
 
 const serverSchema = z.object({
   SENTRY_DSN: optional(z.url()),
+  // "true" opens /styleguide in a production build (end-to-end tests only; see lib/styleguide.ts).
+  STYLEGUIDE_ENABLED: optional(z.enum(["true", "false"])).transform((value) => value === "true"),
 })
 
 export type PublicEnv = z.output<typeof publicSchema>
@@ -82,7 +84,10 @@ export function publicEnv(): PublicEnv {
 
 /** Server-only variables. Undefined in the browser by design. */
 export function serverEnv(): ServerEnv {
-  cachedServer ??= parseServerEnv({ SENTRY_DSN: process.env.SENTRY_DSN })
+  cachedServer ??= parseServerEnv({
+    SENTRY_DSN: process.env.SENTRY_DSN,
+    STYLEGUIDE_ENABLED: process.env.STYLEGUIDE_ENABLED,
+  })
   return cachedServer
 }
 

@@ -67,8 +67,16 @@ describe("parsePublicEnv", () => {
 
 describe("parseServerEnv", () => {
   it("accepts no Sentry DSN and rejects a bad one by name", () => {
-    expect(parseServerEnv({})).toEqual({ SENTRY_DSN: undefined })
+    expect(parseServerEnv({})).toEqual({ SENTRY_DSN: undefined, STYLEGUIDE_ENABLED: false })
     const error = errorOf(() => parseServerEnv({ SENTRY_DSN: "nope" }))
     expect(error.message).toBe("Missing or invalid environment variables:\n  - SENTRY_DSN is invalid")
+  })
+
+  it("reads STYLEGUIDE_ENABLED as a boolean and rejects other values by name", () => {
+    expect(parseServerEnv({ STYLEGUIDE_ENABLED: "true" }).STYLEGUIDE_ENABLED).toBe(true)
+    expect(parseServerEnv({ STYLEGUIDE_ENABLED: "" }).STYLEGUIDE_ENABLED).toBe(false)
+    const error = errorOf(() => parseServerEnv({ STYLEGUIDE_ENABLED: "yes" }))
+    expect(error.message).toContain("STYLEGUIDE_ENABLED is invalid")
+    expect(error.message).not.toContain("yes")
   })
 })

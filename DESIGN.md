@@ -11,13 +11,13 @@ Values below come from that prototype. Rules marked (derived) are not in the pro
 
 **Task 1 is mandatory and happens before any feature UI is built.** The shadcn components and `globals.css` that `shadcn init` generates use shadcn's default grey palette, default fonts and default radii. They do not match FlowDesk. You must restyle them as described in section 1, then tick the boxes below and leave this section in place.
 
-- [ ] 1.1 Fonts wired (Geist, Geist Mono)
+- [x] 1.1 Fonts wired (Geist, Geist Mono)
 - [x] 1.2 `globals.css` tokens replaced with the FlowDesk tokens
 - [x] 1.3 `@theme inline` mapping updated (colours, fonts, radii)
-- [ ] 1.4 Every installed shadcn component in `components/ui/` restyled
-- [ ] 1.5 Status badge variants added
-- [ ] 1.6 `/styleguide` page built and compared with the prototype
-- [ ] 1.7 No default shadcn look left (checks in 1.8 pass)
+- [x] 1.4 Every installed shadcn component in `components/ui/` restyled (except Calendar, Table and Chart: restyled in U03, U13 and U39, the units that first use them)
+- [x] 1.5 Status badge variants added (Badge `tone`; `StatusPill` with `defineStatusMap` in `components/flowdesk/status-pill.tsx`)
+- [x] 1.6 `/styleguide` page built and compared with the prototype
+- [x] 1.7 No default shadcn look left (checks in 1.7 pass; Calendar, Table and Chart excepted until their units)
 
 Standing rules for all later work:
 - **After every `pnpm dlx shadcn@latest add <component>`, restyle that component to these tokens in the same task.** Never leave a freshly added component in its default look. Never run `add` with `--overwrite` on a component that is already restyled.
@@ -181,7 +181,7 @@ Edit the generated files (they are ours). Put changes in the component's `cva` v
 | **Skeleton, Tooltip** (derived) | Skeleton `surface-2`. Tooltip ink fill, white 12px text, `rounded-lg`. |
 | **Sidebar** | Fill `surface-side`, right border `line`, width 248px. Items are 40px tall pills. Active item lilac with ink text. See 3. |
 
-> **Progress note (auth task, Nov 2026):** restyled so far: Button, Input, Label, Checkbox, Tabs, Card, Sonner, plus the newly added Alert (`tone`: `neutral`, `error`, `success`, `info`) and InputOTP. Still in the default shadcn look: Avatar, Badge, Calendar, Chart, Command, Dialog, Dropdown menu, Input group, Popover, Select, Separator, Sheet, Skeleton, Switch, Table, Textarea, Tooltip. 1.4 stays unticked until those are done.
+> **Progress note (U02a, Nov 2026):** restyled: Button (with `loading`), Input, Textarea, Input group (`shape="pill"` for search), Label, Checkbox, Radio group, Switch, Segmented control (`components/ui/segmented-control.tsx`, 2 to 4 options), Tabs, Select, Combobox, Dropdown menu, Popover, Command, Tooltip, Dialog, Sheet (right detail panel, left mobile drawer), Avatar (`tone`), Badge (`tone`), Card, Alert, InputOTP, Separator, Skeleton, Sonner. Shared popup classes live in `components/ui/popup-styles.ts`; the popover shadow is the `shadow-pop` token. Still in the default look, on purpose: Calendar (U03), Table (U13), Chart (U39). `tests/lint/design-tokens.test.ts` fails CI on hex colours, stock greys or `dark:` in `app/` and `components/`.
 
 ### 1.5 Status badge variants
 
@@ -204,7 +204,7 @@ State mapping used in the prototype:
 
 ### 1.6 Styleguide page
 
-Build `app/(dev)/styleguide/page.tsx`. It must call `notFound()` when `process.env.NODE_ENV === "production"`. Render every restyled component in all variants and states, plus the page patterns from section 4. Compare it side by side with the prototype before ticking 1.6.
+Build `app/(dev)/styleguide/page.tsx`. It must call `notFound()` in production (`lib/styleguide.ts`), unless `STYLEGUIDE_ENABLED=true`, which only the Playwright test server sets so the gallery's axe and keyboard tests can run against a production build. The page needs no sign-in. Render every restyled component in all variants and states, plus the page patterns from section 4. Compare it side by side with the prototype before ticking 1.6.
 
 ### 1.7 Checks before ticking 1.7
 

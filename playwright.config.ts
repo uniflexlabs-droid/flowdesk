@@ -26,5 +26,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
+    // The gallery 404s in production builds; the test server opens it (lib/styleguide.ts).
+    env: { STYLEGUIDE_ENABLED: "true" },
   },
 })
