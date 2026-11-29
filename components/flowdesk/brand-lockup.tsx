@@ -8,6 +8,7 @@ import { cn } from "cn"
 // Brand lockup (DESIGN.md 3): logo, a 1px divider, then "FlowDesk" 14px 600 muted.
 // Uses the brand file from public/brand when it exists; until the logo is added
 // it falls back to the "uniflex.lab" text wordmark. Server component only.
+// The link is named by its visible text (WCAG 2.5.3), so no aria-label.
 
 const LOGO_CANDIDATES = ["uniflex-lab.svg", "logo.svg", "logo.png"]
 
@@ -20,12 +21,11 @@ export function BrandLockup({ className, href = "/" }: { className?: string; hre
     <Link
       href={href}
       className={cn("inline-flex w-fit items-center gap-3 rounded-input text-ink", className)}
-      aria-label="FlowDesk by Uniflex Labs, home"
     >
       {logoFile ? (
         <Image
           src={`/brand/${logoFile}`}
-          alt=""
+          alt="Uniflex Labs"
           width={120}
           height={20}
           className="block h-5 w-auto"

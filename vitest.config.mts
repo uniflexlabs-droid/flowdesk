@@ -1,25 +1,66 @@
 import { fileURLToPath } from "node:url"
 
+import react from "@vitejs/plugin-react"
 import { config as loadEnv } from "dotenv"
 import { defineConfig } from "vitest/config"
 
-// Cross-tenant tests (tests/rls) need the public Supabase URL and key from
-// .env.local and the test users from .env.test.local. Unit tests ignore them.
-// Missing files are not an error here; tests/rls/helpers.ts reports what is missing.
+// Database and integration tests need the public Supabase URL and key from
+// .env.local and the test users from .env.test.local. Unit and component tests
+// ignore them. Missing files are not an error here; tests/rls/helpers.ts
+// reports what is missing.
 loadEnv({ path: [".env.local", ".env.test.local"], quiet: true })
 
+const alias = { "@": fileURLToPath(new URL(".", import.meta.url)) }
+const ignored = ["node_modules/**", ".next/**", "tests/e2e/**", "tests/lint/fixtures/**"]
+
+// Four layers (mvp-plan §5.1), picked with --project in package.json scripts.
 export default defineConfig({
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL(".", import.meta.url)),
-    },
-  },
+  resolve: { alias },
   test: {
-    environment: "node",
-    include: ["**/*.test.ts"],
-    exclude: ["node_modules/**", ".next/**"],
-    // tests/rls talks to the hosted dev project; unit tests finish well inside this.
-    testTimeout: 20_000,
-    hookTimeout: 30_000,
+    projects: [
+      {
+        resolve: { alias },
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["**/*.test.ts"],
+          exclude: [...ignored, "tests/rls/**", "**/*.int.test.ts"],
+          // The boundary lint test runs ESLint over the fixtures.
+          testTimeout: 60_000,
+          hookTimeout: 120_000,
+        },
+      },
+      {
+        plugins: [react()],
+        resolve: { alias },
+        test: {
+          name: "component",
+          environment: "jsdom",
+          include: ["**/*.test.tsx"],
+          exclude: ignored,
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
+          name: "db",
+          environment: "node",
+          include: ["tests/rls/**/*.test.ts"],
+          // Talks to the hosted DEV project (A-16).
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
+          name: "int",
+          environment: "node",
+          include: ["modules/*/application/**/*.int.test.ts"],
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
   },
 })

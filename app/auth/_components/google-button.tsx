@@ -8,9 +8,10 @@ import { Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { siteUrl } from "@/lib/auth/site-url"
 import { createClient } from "@/lib/client"
+import { publicEnv } from "@/lib/env"
 
 /** Rendered only when the Google provider is configured in Supabase. */
-export const GOOGLE_AUTH_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true"
+export const GOOGLE_AUTH_ENABLED = publicEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABLED
 
 /**
  * Starts Google OAuth with the browser client, which stores the PKCE verifier

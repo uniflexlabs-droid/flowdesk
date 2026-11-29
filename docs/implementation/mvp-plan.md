@@ -82,7 +82,7 @@ The repo was scaffolded and sign-in/sign-up were built before this plan. U00 rec
 
 | Exists | Files | Counts towards |
 |---|---|---|
-| Next.js 16 scaffold, pnpm, TypeScript strict + `noUncheckedIndexedAccess`, ESLint flat config, Prettier, Vitest | `package.json`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `vitest.config.mts` | U01 (partly; no Playwright, `lib/env.ts`, Sentry or CI yet) |
+| Next.js 16 scaffold, pnpm, TypeScript strict + `noUncheckedIndexedAccess`, ESLint flat config, Prettier, Vitest | `package.json`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `vitest.config.mts` | U01 (U01a added Playwright, test projects, `lib/env.ts`, Sentry, boundary lint; CI, Vercel and staging wait for U01b) |
 | Instruction layer | `CLAUDE.md`, `AGENTS.md`, `DESIGN.md`, `.claude/skills/supabase*`, `.agents/skills/` | U00 (partly; see U00) |
 | Tokens and fonts; auth components restyled | `app/globals.css`, `app/layout.tsx`, `components/ui/{button,card,checkbox,input,label,sonner,tabs,alert,input-otp}.tsx`, `components/flowdesk/brand-lockup.tsx` | U02 (partly; `DESIGN.md` §0 checklist tracks the rest) |
 | Supabase clients and session refresh | `lib/client.ts`, `lib/server.ts`, `lib/middleware.ts`, `proxy.ts`, `lib/database.types.ts` | U03 (partly) |
