@@ -1,12 +1,14 @@
 import * as React from "react"
 import { cn } from "cn"
 
+// FlowDesk textarea: the Input look (DESIGN.md 1.4) on several lines. Grows with
+// its content from a three-line minimum.
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "flex field-sizing-content min-h-24 w-full rounded-input border-[1.5px] border-line-strong bg-background px-3 py-2.75 text-base leading-5 text-ink transition-colors duration-300 ease-flow outline-none placeholder:text-dim focus:border-ink focus-visible:outline-none read-only:bg-surface-2 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted-foreground aria-invalid:border-bad-ink md:text-sm",
         className
       )}
       {...props}

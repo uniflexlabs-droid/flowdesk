@@ -17,7 +17,7 @@ import { FormAlert } from "./form-alert"
 import { FormField } from "./form-field"
 import { GOOGLE_AUTH_ENABLED, GoogleButton } from "./google-button"
 import { PasswordField } from "./password-field"
-import { SegmentedChoice } from "./role-switch"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { SubmitButton } from "./submit-button"
 import { useAuthSubmit } from "./use-auth-submit"
 
@@ -47,7 +47,7 @@ export function SignUpForm({ next }: { next?: string }) {
       {submit.banner ? <FormAlert tone={submit.banner.tone} message={submit.banner.message} /> : null}
 
       <form noValidate onSubmit={submit.onSubmit} aria-busy={busy} className="grid gap-5.5">
-        <SegmentedChoice
+        <SegmentedControl
           label="What describes you"
           value={kind}
           disabled={busy}
