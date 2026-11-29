@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit --project component",
     "db:test": "vitest run --project db",
     "db:types": "supabase gen types typescript --linked > lib/database.types.ts",
