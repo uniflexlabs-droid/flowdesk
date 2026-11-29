@@ -17,6 +17,8 @@ One builder working with Claude Code, five weeks to a beta, Indian customers, da
 
 The installed versions are pinned in `package.json`. The full table, with what each is used for, is mvp-plan §2.1.
 
+Toolchain pinned in U01a (2026-11-29): `@sentry/nextjs` 11.20.0 (runtime); dev only: `@playwright/test` 1.65.1, `@axe-core/playwright` 4.14.1, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `jsdom` 31.0.1, `@vitejs/plugin-react` 6.3.0, `eslint-plugin-boundaries` 7.4.5, `prettier` 3.10.1, `prettier-plugin-tailwindcss` 0.8.1.
+
 ## Consequences
 
 - Framework APIs differ from training data: Next.js docs are read from `node_modules/next/dist/docs/`, Supabase practice from the vendor skills.

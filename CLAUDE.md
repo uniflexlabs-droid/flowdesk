@@ -21,7 +21,8 @@ Built one unit at a time from `docs/implementation/mvp-plan.md`. Progress is in 
 
 pnpm (`pnpm@12`, Node `>=26`).
 
-- `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` (unit, excludes `tests/rls`)
+- `pnpm dev` · `pnpm build` · `pnpm lint` (includes the §2.4 boundary rules) · `pnpm typecheck` · `pnpm test` (unit and component)
+- `pnpm test:int`: use-case integration tests (`modules/*/application/*.int.test.ts`) against DEV · `pnpm test:e2e`: Playwright + axe in `tests/e2e/`, builds and starts the app
 - `pnpm db:test`: database and cross-tenant tests in `tests/rls/`, against the hosted **DEV** project (no local Supabase, no Docker; mvp-plan A-16)
 - `pnpm db:types`: regenerate `lib/database.types.ts` from the linked project
 - `supabase migration new <name>` then `supabase db push` to apply to DEV before running `pnpm db:test`
@@ -63,7 +64,7 @@ Follow the loop in mvp-plan §0.2 (the `build-slice` skill):
 2. **Check decisions:** a blocking decision without an answer in `STATE.md` means stop and ask.
 3. **Draft the work order** in `docs/specs/` (template mvp-plan §0.4). Wait for "go" unless `STATE.md` says otherwise.
 4. **Build** only what it says. Smallest coherent change, no scaffolding for later units.
-5. **Verify:** `pnpm typecheck && pnpm lint && pnpm test && pnpm db:test` (plus e2e when there are screens). Check pages at runtime with `pnpm dev` or the `run` skill.
+5. **Verify:** `pnpm typecheck && pnpm lint && pnpm test && pnpm test:int && pnpm db:test` (plus `pnpm test:e2e` when there are screens). Check pages at runtime with `pnpm dev` or the `run` skill.
 6. **Update** every doc the work made untrue, and `STATE.md`. Commit as `U17a: short title`.
 7. **Stop.** One work order per session.
 

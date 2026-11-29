@@ -2,16 +2,16 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U00, built and verified locally; waiting for the founder to commit it and protect `main`.
-**Next unit:** U01 — Scaffold, toolchain and CI (Partly built; see mvp-plan §0.6).
+**Current unit:** U01a — built and verified locally, not committed.
+**Next unit:** U01b — CI (GitHub Actions), Vercel in `bom1`, Supabase staging, Sentry source maps.
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
 
 | Unit | Status | Note |
 |---|---|---|
-| U00 | Built, not committed | Work order `docs/specs/U00-repo-instructions-docs.md`. Branch protection on `main` not done |
-| U01 | Partly built | Scaffold, TS strict, ESLint, Prettier, Vitest exist. No Playwright, `lib/env.ts`, Sentry, CI, boundary lint |
+| U00 | Done | Merged in PR #1. Branch protection on `main` waits for CI (Q-03) |
+| U01 | Partly built | U01a built (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b not started |
 | U02 | Partly built | Tokens and fonts; auth components restyled. `DESIGN.md` §0 checklist tracks the rest |
 | U03 | Partly built | `lib/client.ts`, `lib/server.ts`, `lib/middleware.ts`, `proxy.ts` |
 | U04, U05 | Not started | |
@@ -44,4 +44,4 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 
 ## Last verified state
 
-2026-11-29 (U00): docs only, no app code changed. Migration-guard hook pipe-tested (blocks a migration on `main`, allows new ones). `CLAUDE.md` 87 lines, starts with `@AGENTS.md`. `pnpm typecheck` passed, `pnpm lint` passed, `pnpm test` passed (3 files, 70 tests). `pnpm db:test` not run (no database change).
+2026-11-29 (U01a): `pnpm typecheck` passed, `pnpm lint` passed, `pnpm test` passed (7 files, 101 tests: unit + component, incl. boundary lint), `pnpm test:int` passed (no test files yet), `pnpm db:test` passed (1 file, 13 tests, DEV), `pnpm test:e2e` passed (2 tests: desktop and 360 px, with `pnpm build`). U01-AC-03 checked by hand: `pnpm dev` and `pnpm build` with `NEXT_PUBLIC_SUPABASE_URL` blank both stop with "NEXT_PUBLIC_SUPABASE_URL is missing".
