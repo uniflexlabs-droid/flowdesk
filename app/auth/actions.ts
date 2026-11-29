@@ -1,0 +1,218 @@
+"use server"
+
+import { redirect } from "next/navigation"
+import { z } from "zod"
+
+import { fromMapped, fromZod, type ActionResult } from "@/lib/auth/action-result"
+import { AUTH_COPY, mapAuthError } from "@/lib/auth/errors"
+import { logAuthIssue } from "@/lib/auth/log"
+import { withNotice } from "@/lib/auth/notices"
+import { resolvePostAuthPath } from "@/lib/auth/post-auth"
+import { safeNext } from "@/lib/auth/redirect"
+import {
+  emailOnlySchema,
+  resendSchema,
+  signInSchema,
+  signUpSchema,
+  updatePasswordSchema,
+  verifyCodeSchema,
+} from "@/lib/auth/schemas"
+import { siteUrl } from "@/lib/auth/site-url"
+import { createClient } from "@/lib/server"
+
+// Auth server actions. Every input is re-parsed with the shared Zod schemas.
+// Expected failures come back as ActionResult; actions redirect only on success.
+// Pre-session actions (sign in, sign up, OTP, reset, resend) have no session to
+// check. updatePassword and signOut check the session first. No service-role key.
+
+/** Codes that are safe to show on flows that must not reveal whether an account exists. */
+const NON_REVEALING = new Set(["over_email_send_rate_limit", "over_request_rate_limit", "validation_failed"])
+
+function isNonRevealing(error: { code?: string; status?: number }) {
+  return (error.code !== undefined && NON_REVEALING.has(error.code)) || error.status === 429
+}
+
+function confirmUrl(next?: string) {
+  const safe = next ? safeNext(next) : undefined
+  return siteUrl("/auth/confirm", { next: safe })
+}
+
+function checkEmailPath(email: string, reason: "signup" | "link" | "reset", next?: string) {
+  const params = new URLSearchParams({ email, reason })
+  if (next) params.set("next", safeNext(next))
+  return `/auth/check-email?${params}`
+}
+
+// ---------------------------------------------------------------------------
+
+export async function signInWithPassword(input: unknown): Promise<ActionResult> {
+  const parsed = signInSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email, password, next } = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) {
+    logAuthIssue("signIn", error, email)
+    return fromMapped(mapAuthError(error))
+  }
+
+  redirect(await resolvePostAuthPath(supabase, next))
+}
+
+export async function signUp(input: unknown): Promise<ActionResult> {
+  const parsed = signUpSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email, password, fullName, workspaceName, kind, next } = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: confirmUrl(next),
+      data: { full_name: fullName, kind, workspace_name: workspaceName },
+    },
+  })
+
+  if (error) {
+    // An existing account is treated exactly like success, so the form never
+    // reveals which emails have accounts.
+    if (error.code !== "user_already_exists" && error.code !== "email_exists") {
+      logAuthIssue("signUp", error, email)
+      return fromMapped(mapAuthError(error))
+    }
+  }
+  // With confirmation on, an existing email returns a user with no identities.
+  if (data?.user && data.user.identities?.length === 0) {
+    logAuthIssue("signUp:existing", { code: "existing_email_masked" }, email)
+  }
+
+  redirect(checkEmailPath(email, "signup", next))
+}
+
+const emailLinkSchema = emailOnlySchema.extend({ createUser: z.boolean().optional() })
+
+/** "Email me a sign-in link": one email with both a magic link and a 6-digit code. */
+export async function requestEmailLink(input: unknown): Promise<ActionResult> {
+  const parsed = emailLinkSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email, next, createUser } = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    // Only the sign-up page may create an account this way (public sign-up is
+    // open to businesses and freelancers anyway); login never does.
+    options: { shouldCreateUser: createUser === true, emailRedirectTo: confirmUrl(next) },
+  })
+
+  if (error) {
+    logAuthIssue("emailLink", error, email)
+    // Rate limits say nothing about the account. Anything else (including "no
+    // such user") shows the same check-email screen.
+    if (isNonRevealing(error)) return fromMapped(mapAuthError(error))
+  }
+
+  redirect(checkEmailPath(email, "link", next))
+}
+
+export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
+  const parsed = verifyCodeSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email, code, next } = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
+  if (error) {
+    logAuthIssue("verifyCode", error, email)
+    const mapped = mapAuthError(error)
+    // A wrong code comes back as otp_expired or a 4xx without a code.
+    if (mapped.target === "form" && mapped.message === AUTH_COPY.unknown && error.status === 403) {
+      return { ok: false, fieldErrors: { code: AUTH_COPY.codeFailed } }
+    }
+    return fromMapped(mapped)
+  }
+
+  const path = await resolvePostAuthPath(supabase, next)
+  redirect(withNotice(path, "signed-in"))
+}
+
+export async function requestPasswordReset(
+  input: unknown
+): Promise<ActionResult<{ email: string }>> {
+  const parsed = emailOnlySchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email } = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: siteUrl("/auth/confirm", { next: "/auth/update-password" }),
+  })
+  if (error) {
+    logAuthIssue("resetPassword", error, email)
+    if (isNonRevealing(error)) return fromMapped(mapAuthError(error))
+  }
+  return { ok: true, email }
+}
+
+export async function updatePassword(input: unknown): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { data: claims } = await supabase.auth.getClaims()
+  if (!claims?.claims) {
+    return { ok: false, formError: AUTH_COPY.sessionEnded, formTone: "info" }
+  }
+
+  const parsed = updatePasswordSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password })
+  if (error) {
+    logAuthIssue("updatePassword", error)
+    return fromMapped(mapAuthError(error))
+  }
+
+  const others = await supabase.auth.signOut({ scope: "others" })
+  if (others.error) logAuthIssue("updatePassword:signOutOthers", others.error)
+
+  redirect(withNotice("/dashboard", "password-updated"))
+}
+
+export async function resendEmail(input: unknown): Promise<ActionResult> {
+  const parsed = resendSchema.safeParse(input)
+  if (!parsed.success) return fromZod(parsed.error)
+  const { email, reason, next } = parsed.data
+
+  const supabase = await createClient()
+  const { error } =
+    reason === "signup"
+      ? await supabase.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: confirmUrl(next) },
+        })
+      : reason === "link"
+        ? await supabase.auth.signInWithOtp({
+            email,
+            options: { shouldCreateUser: false, emailRedirectTo: confirmUrl(next) },
+          })
+        : await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: siteUrl("/auth/confirm", { next: "/auth/update-password" }),
+          })
+
+  if (error) {
+    logAuthIssue(`resend:${reason}`, error, email)
+    if (isNonRevealing(error)) return fromMapped(mapAuthError(error))
+  }
+  return { ok: true }
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (data?.claims) {
+    const { error } = await supabase.auth.signOut({ scope: "local" })
+    if (error) logAuthIssue("signOut", error)
+  }
+  redirect("/auth/login?notice=signed-out")
+}

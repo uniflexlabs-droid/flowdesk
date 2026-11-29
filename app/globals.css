@@ -2,14 +2,17 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* FlowDesk is light only. This variant is kept so that any `dark:` classes in
+   generated components never match (no element ever gets `.dark`). Without it,
+   Tailwind v4 would fall back to prefers-color-scheme and apply them. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -26,6 +29,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -46,75 +50,131 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* FlowDesk colours */
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-dim: var(--dim);
+  --color-surface-2: var(--surface-2);
+  --color-surface-side: var(--surface-side);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-lilac: var(--lilac);
+  --color-violet: var(--violet);
+  --color-orchid: var(--orchid);
+  --color-mist: var(--mist);
+  --color-lime: var(--lime);
+  --color-sky: var(--sky);
+  --color-amber: var(--amber);
+  --color-coral: var(--coral);
+  --color-good-ink: var(--good-ink);
+  --color-bad-ink: var(--bad-ink);
+
+  /* radii used by the prototype */
+  --radius-input: 0.625rem; /* 10px  inputs, small controls */
+  --radius-row: 0.875rem; /* 14px  task cards, list rows */
+  --radius-tile: 1rem; /* 16px  tiles, recent items */
+  --radius-card: 1.125rem; /* 18px  cards, tables */
+  --radius-col: 1.25rem; /* 20px  board columns, client cards */
+  --radius-panel: 1.5rem; /* 24px  hero panels, portal hero */
+
+  --ease-flow: var(--ease);
+  --ease-spring: var(--spring);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  color-scheme: light;
+
+  /* shadcn semantic tokens, mapped to FlowDesk */
+  --background: #FFFFFF;
+  --foreground: #0E0E0E;
+  --card: #FFFFFF;
+  --card-foreground: #0E0E0E;
+  --popover: #FFFFFF;
+  --popover-foreground: #0E0E0E;
+  --primary: #0E0E0E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F4F4F1;
+  --secondary-foreground: #0E0E0E;
+  --muted: #F4F4F1;
+  --muted-foreground: #5C5C58;
+  --accent: #EBAEFC;
+  --accent-foreground: #0E0E0E;
+  --destructive: #A23A12;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(14, 14, 14, 0.10);
+  --input: rgba(14, 14, 14, 0.18);
+  --ring: #7A2FA6;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --chart-1: #7A2FA6;
+  --chart-2: #B45FD4;
+  --chart-3: #A9CCFF;
+  --chart-4: #CDF27B;
+  --chart-5: #FFCB6B;
+
+  --sidebar: #FAFAF8;
+  --sidebar-foreground: #5C5C58;
+  --sidebar-primary: #0E0E0E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EBAEFC;
+  --sidebar-accent-foreground: #0E0E0E;
+  --sidebar-border: rgba(14, 14, 14, 0.10);
+  --sidebar-ring: #7A2FA6;
+
+  /* FlowDesk brand and surface tokens */
+  --ink: #0E0E0E;
+  --body: #2B2B29;
+  --dim: #8E8E89;            /* decorative or tertiary text only, see DESIGN.md section 2 */
+  --surface-2: #F4F4F1;
+  --surface-side: #FAFAF8;
+  --line: rgba(14, 14, 14, 0.10);
+  --line-strong: rgba(14, 14, 14, 0.18);
+
+  --lilac: #EBAEFC;          /* brand highlight, active nav, accent */
+  --violet: #7A2FA6;         /* links, focus ring, meters */
+  --orchid: #B45FD4;
+  --mist: #DCDED9;
+  --lime: #CDF27B;           /* good, paid, signed */
+  --sky: #A9CCFF;            /* info, sent */
+  --amber: #FFCB6B;          /* warning, hero KPI tile */
+  --coral: #FF9F85;          /* bad, overdue */
+  --good-ink: #2F6312;
+  --bad-ink: #A23A12;
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.4, 1);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Login hero only: the one gradient in the system (DESIGN.md 2), ink to #666. */
+@utility text-hero-gradient {
+  background-image: linear-gradient(90deg, var(--ink), #666666);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Faint dot grid behind the login hero. The SVG is used as a mask so the dots
+   take a token colour (--line-strong) instead of a colour baked into the SVG. */
+@utility bg-dot-grid {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--line-strong);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='2' cy='2' r='1.2'/%3E%3C/svg%3E") repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='2' cy='2' r='1.2'/%3E%3C/svg%3E") repeat;
+    pointer-events: none;
+  }
+}
+
+/* Numbers that line up: money, invoice numbers, table dates, counts. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
@@ -126,5 +186,20 @@
   }
   html {
     @apply font-sans;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--violet);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
