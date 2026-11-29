@@ -1,0 +1,43 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+
+import Image from "next/image"
+import Link from "next/link"
+import { cn } from "cn"
+
+// Brand lockup (DESIGN.md 3): logo, a 1px divider, then "FlowDesk" 14px 600 muted.
+// Uses the brand file from public/brand when it exists; until the logo is added
+// it falls back to the "uniflex.lab" text wordmark. Server component only.
+
+const LOGO_CANDIDATES = ["uniflex-lab.svg", "logo.svg", "logo.png"]
+
+const logoFile = LOGO_CANDIDATES.find((file) =>
+  existsSync(join(process.cwd(), "public", "brand", file))
+)
+
+export function BrandLockup({ className, href = "/" }: { className?: string; href?: string }) {
+  return (
+    <Link
+      href={href}
+      className={cn("inline-flex w-fit items-center gap-3 rounded-input text-ink", className)}
+      aria-label="FlowDesk by Uniflex Labs, home"
+    >
+      {logoFile ? (
+        <Image
+          src={`/brand/${logoFile}`}
+          alt=""
+          width={120}
+          height={20}
+          className="block h-5 w-auto"
+          unoptimized
+          priority
+        />
+      ) : (
+        <span className="text-[17px] leading-5 font-bold tracking-[-0.03em]">uniflex.lab</span>
+      )}
+      <span className="border-l border-line-strong pl-3 text-sm leading-5 font-semibold text-muted-foreground">
+        FlowDesk
+      </span>
+    </Link>
+  )
+}
