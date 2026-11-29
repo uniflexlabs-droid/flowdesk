@@ -1,3 +1,6 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
+overrides:
+  # GHSA-g3hv-75wg-m249: dev tooling only (typescript-estree, ts-morph via the shadcn CLI).
+  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"

@@ -44,5 +44,6 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm test:int && pnpm db:test && pnp
 - Opening a DropdownMenu by keyboard highlights its first item (Base UI); the keyboard test checks that, then ArrowDown.
 - The flag is read when the page renders, which with `cacheComponents` can be at build time; it has to be set for `pnpm build` as well as `pnpm start`. Playwright's `webServer.env` covers both.
 - DESIGN.md §1.7 greps: no hex colours, no stock greys, no `dark:`; the remaining `rounded-lg` and `rounded-md` are the deliberate ones in the §1.4 table (popup items, tooltip, the shortcut key hint).
+- First CI run (PR #4): the axe scan and the Dialog focus-trap check could each run a moment too early. Base UI gives a Checkbox, Radio or Switch wrapped in a `<label>` its name only after hydration (a layout effect sets `aria-labelledby`), and its focus trap passes focus through guard elements while wrapping. The gallery spec now waits for a named switch before it starts and polls focus after each Tab. Follow-up for feature forms: name these controls in a way the server HTML carries (an explicit `aria-labelledby`, or Base UI `Field.Label`), not only by wrapping them.
 
 **Manual checks, 2026-11-29:** `pnpm build && pnpm start` without the flag: `/styleguide` 404, `/auth/login` 200.

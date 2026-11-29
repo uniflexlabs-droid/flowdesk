@@ -9,14 +9,25 @@ import { expectNoSeriousA11yIssues } from "../helpers/axe"
 async function openGallery(page: Page) {
   await page.goto("/styleguide")
   await expect(page.getByRole("heading", { name: "Confirm dialog" })).toBeVisible()
+  // Base UI names a control wrapped in a <label> only once it hydrates (a layout
+  // effect sets aria-labelledby), so wait for that before scanning or pressing keys.
+  await expect(page.getByRole("switch", { name: "Show in client portal" })).toBeVisible()
 }
 
-/** Tab several times and check focus never leaves the open dialog. */
+/**
+ * Tab several times and check focus never leaves the open dialog. Base UI's
+ * trap uses guard elements at the popup's edges that hand focus back inside,
+ * so focus can sit on a guard for a moment while wrapping; poll until it settles.
+ */
 async function expectFocusTrapped(page: Page, dialog: Locator, presses = 6) {
   for (let i = 0; i < presses; i++) {
     await page.keyboard.press("Tab")
-    const inside = await dialog.evaluate((node) => node.contains(document.activeElement))
-    expect(inside, `focus left the dialog after ${i + 1} Tab presses`).toBe(true)
+    await expect
+      .poll(() => dialog.evaluate((node) => node.contains(document.activeElement)), {
+        message: `focus left the dialog after ${i + 1} Tab presses`,
+        timeout: 2000,
+      })
+      .toBe(true)
   }
 }
 
