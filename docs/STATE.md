@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U03a core libraries, in review on branch `u03a-core-libraries` (all checks passed locally on 2026-11-30).
-**Next unit:** U03b money and date components (`MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker`, Calendar restyle).
+**Current unit:** U03b money and date components, in review on branch `u03b-money-date-components` (checks run locally on 2026-11-30; see last verified state).
+**Next unit:** U04 database foundations and security test harness (Q-02 needed).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -12,8 +12,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 |---|---|---|
 | U00 | Done | Merged in PR #1. `main` protected (Q-03) |
 | U01 | Partly built | U01a done, merged in PR #2 (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b merged in PR #4 (CI, nightly, `vercel.json`): CI green on the PR (U01-AC-01), preview served from `bom1` (U01-AC-04). Staging deferred |
-| U02 | Done | U02a primitives and U02b patterns, gallery at `/styleguide` (public; 404 in production unless `STYLEGUIDE_ENABLED`). Merged in PR #4. Calendar, Table, Chart restyled in U03, U13, U39 |
-| U03 | Partly built | U03a built: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b (components) next |
+| U02 | Done | U02a primitives and U02b patterns, gallery at `/styleguide` (public; 404 in production unless `STYLEGUIDE_ENABLED`). Merged in PR #4. Calendar restyled in U03b; Table, Chart in U13, U39 |
+| U03 | Done (U03b in review) | U03a merged in PR #6: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
 | U04, U05 | Not started | |
 | U06 | Partly built | `workspaces`, `workspace_members`, `profiles`, `create_workspace(name, kind)`, cross-tenant tests |
 | U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
@@ -52,4 +52,4 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 
 ## Last verified state
 
-2026-11-29 (PR #4, GitHub Actions on `94cfb06`): typecheck, lint, `pnpm test` (136 tests), migrations to DEV (up to date), `pnpm db:test` (13 tests), `pnpm test:int` (no test files yet), build, `pnpm test:e2e` (14 tests at desktop and 360 px, no retries) and `pnpm audit` (no known vulnerabilities) all passed. Locally the e2e suite also passed 15 times over with retries off (210 runs). Vercel preview built and served from `bom1`. Manual: production build without the flag serves `/styleguide` as 404.
+2026-11-30, local, branch `u03b-money-date-components`: typecheck, lint (clean), `pnpm test` (389 tests), `pnpm test:int` (no test files yet), `pnpm db:test` (13 tests) and `pnpm test:e2e` (18 tests at desktop and 360 px, including the production build, axe on the gallery, DatePicker by keyboard and the MoneyInput paste) all passed. Manual: `/styleguide` money and dates section in `pnpm dev`, no hydration errors. Not run on CI yet (runs on the PR).

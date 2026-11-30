@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url))
 
 // Installed but not yet used; restyled in the unit that first uses them
 // (docs/specs/U02a-tokens-fonts-primitives.md, deviations).
-const DEFERRED = new Set(["components/ui/calendar.tsx", "components/ui/chart.tsx", "components/ui/table.tsx"])
+const DEFERRED = new Set(["components/ui/chart.tsx", "components/ui/table.tsx"])
 
 function tsxFiles(dir: string): string[] {
   return readdirSync(join(root, dir)).flatMap((name) => {

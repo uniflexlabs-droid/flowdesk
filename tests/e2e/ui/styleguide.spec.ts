@@ -97,3 +97,40 @@ test("ConfirmDialog type-to-confirm works by keyboard alone", async ({ page }) =
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
 })
+
+test("DatePicker opens by keyboard, moves with arrows, picks with Enter and returns focus", async ({ page }) => {
+  await openGallery(page)
+  const trigger = page.getByRole("button", { name: /Due date/ })
+  await expect(trigger).toContainText("09 Nov 2026")
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toBeVisible()
+  // Focus starts on the selected day; ArrowRight moves one day on.
+  await expect(dialog.getByRole("button", { name: /^9 November 2026,/ })).toBeFocused()
+  await page.keyboard.press("ArrowRight")
+  await expect(dialog.getByRole("button", { name: /^10 November 2026,/ })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toContainText("10 Nov 2026")
+  await expect(trigger).toBeFocused()
+
+  await page.keyboard.press("Enter")
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test("MoneyInput turns a pasted ₹1,23,456.5 into 12345650 paise (U03-AC-04)", async ({ page }) => {
+  await openGallery(page)
+  const field = page.getByLabel("Rate", { exact: true })
+  await field.fill("")
+  // Playwright can't read the OS clipboard in every browser, so the pasted
+  // text goes in as one browser insertion: the same single input event a paste fires.
+  await field.focus()
+  await page.keyboard.insertText("₹1,23,456.5")
+  await expect(page.getByText("12345650 paise")).toBeVisible()
+  await field.blur()
+  await expect(field).toHaveValue("1,23,456.50")
+})
