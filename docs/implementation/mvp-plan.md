@@ -233,7 +233,7 @@ Use the latest stable version of each at scaffold time (U01), pin it in `package
 | Rich text | Tiptap | Stored as JSON, plus plain text for search |
 | PDFs | `@react-pdf/renderer` | Server-side only |
 | UPI QR | `qrcode` | From a `upi://pay` link |
-| Dates | `date-fns` with `@date-fns/tz` | All time-zone maths goes through `lib/dates.ts` |
+| Dates | `date-fns`; time zones through `Intl.DateTimeFormat` (no `@date-fns/tz`, STATE.md 2026-11-30) | All time-zone maths goes through `lib/dates.ts` |
 | Drag and drop | dnd-kit | Task board only |
 | Background jobs and schedules | Inngest | Retries, idempotency, crons |
 | App email | Resend + React Email | Behind an `EmailSender` port (§2.12). A capture adapter records emails in development and tests (§2.12) |
