@@ -62,13 +62,25 @@ const inrCurrency = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 })
 
-/** ₹1,23,456.50, with Indian grouping. Negative amounts as −₹… per Intl ("-₹1,234.00"). */
-export function formatINR(amount: Paise): string {
+/**
+ * ₹1,23,456.50, with Indian grouping. Negative amounts as Intl writes them
+ * ("-₹1,234.00"). `signed` also puts "+" on positive amounts, for ledger rows.
+ */
+export function formatINR(amount: Paise, options: { signed?: boolean } = {}): string {
   const sign = amount < 0n ? "-" : ""
   const a = abs(amount)
   const decimal = `${sign}${a / 100n}.${(a % 100n).toString().padStart(2, "0")}`
   // Intl formats a numeric string as an exact decimal, so no float is involved.
-  return inrCurrency.format(decimal as Intl.StringNumericLiteral)
+  const text = inrCurrency.format(decimal as Intl.StringNumericLiteral)
+  return options.signed && amount > 0n ? `+${text}` : text
+}
+
+/**
+ * The amount as a user would type it, without ₹: "1,23,456.50", "-12.00".
+ * MoneyInput shows this after a value is entered.
+ */
+export function formatINRInput(amount: Paise): string {
+  return formatINR(amount).replace("₹", "")
 }
 
 export type ParseINRError = "empty" | "invalid" | "too_many_decimals" | "negative" | "too_large"

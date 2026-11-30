@@ -1,9 +1,11 @@
-import { TZDate } from "@date-fns/tz"
-import { format } from "date-fns"
-
 // All time-zone maths goes through here (mvp-plan §2.15). Instants are UTC
 // `timestamptz`; due dates are plain `date` strings (YYYY-MM-DD). "Today" and
 // "overdue" are judged in the workspace's time zone, never the server's.
+//
+// Time-zone fields are read through Intl.DateTimeFormat, not @date-fns/tz:
+// TZDate's constructor reads the current time even when given an instant, and
+// Next's prerender (cacheComponents) rejects that in any page that formats a
+// timestamp (docs/specs/U03b-money-date-components.md).
 
 export const DEFAULT_TZ = "Asia/Kolkata"
 
@@ -11,6 +13,36 @@ export const DEFAULT_TZ = "Asia/Kolkata"
 export type DateString = string
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
+
+const pad2 = (n: number) => String(n).padStart(2, "0")
+
+const wallClockFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/** The wall-clock fields of an instant in a time zone. */
+function wallClock(instant: Date, tz: string) {
+  let formatter = wallClockFormatters.get(tz)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+    wallClockFormatters.set(tz, formatter)
+  }
+  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {}
+  for (const part of formatter.formatToParts(instant)) parts[part.type] = part.value
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: parts.hour ?? "00",
+    minute: parts.minute ?? "00",
+  }
+}
 
 function parseDateString(date: DateString): { year: number; month: number; day: number } {
   const match = DATE_RE.exec(date)
@@ -36,7 +68,8 @@ export function isDateString(value: string): value is DateString {
 
 /** Today's calendar date in a time zone. */
 export function todayIn(tz: string, now: Date = new Date()): DateString {
-  return format(new TZDate(now, tz), "yyyy-MM-dd")
+  const { year, month, day } = wallClock(now, tz)
+  return `${year}-${pad2(month)}-${pad2(day)}`
 }
 
 /**
@@ -82,12 +115,44 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function formatDate(date: DateString | Date, tz: string = DEFAULT_TZ): string {
   if (typeof date === "string") {
     const { year, month, day } = parseDateString(date)
-    return `${String(day).padStart(2, "0")} ${MONTHS[month - 1]} ${year}`
+    return `${pad2(day)} ${MONTHS[month - 1]} ${year}`
   }
-  return format(new TZDate(date, tz), "dd MMM yyyy")
+  const { year, month, day } = wallClock(date, tz)
+  return `${pad2(day)} ${MONTHS[month - 1]} ${year}`
 }
 
 /** "09 Nov 2026, 14:30" in the given time zone (24-hour, as in the prototype). */
 export function formatDateTime(instant: Date, tz: string = DEFAULT_TZ): string {
-  return format(new TZDate(instant, tz), "dd MMM yyyy, HH:mm")
+  const { year, month, day, hour, minute } = wallClock(instant, tz)
+  return `${pad2(day)} ${MONTHS[month - 1]} ${year}, ${hour}:${minute}`
+}
+
+/**
+ * A YYYY-MM-DD date as a local-midnight Date, for date pickers. The picker
+ * works in the browser's own calendar, so local fields in and local fields
+ * out keep the day the same in every time zone.
+ */
+export function dateStringToLocalDate(date: DateString): Date {
+  const { year, month, day } = parseDateString(date)
+  return new Date(year, month - 1, day)
+}
+
+const MONTHS_LONG = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const
+
+/**
+ * "9 November 2026, Monday" for a local-midnight Date: a calendar day button's
+ * accessible name. It starts with the day number the button shows, so the
+ * visible text is part of the name (WCAG 2.5.3).
+ */
+export function formatDayLabel(date: Date): string {
+  return `${date.getDate()} ${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}, ${WEEKDAYS_LONG[date.getDay()]}`
+}
+
+/** The local calendar day of a Date as YYYY-MM-DD (the inverse of dateStringToLocalDate). */
+export function localDateToDateString(date: Date): DateString {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }

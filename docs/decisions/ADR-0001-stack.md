@@ -11,7 +11,7 @@ One builder working with Claude Code, five weeks to a beta, Indian customers, da
 - Next.js 16 (App Router) and React 19 on Vercel, functions in `bom1` (Mumbai). TypeScript strict with `noUncheckedIndexedAccess`. pnpm.
 - Supabase (Postgres, Auth, Storage, Realtime) in `ap-south-1` (Mumbai) through `@supabase/ssr`.
 - Tailwind v4 and shadcn/ui on Base UI (Nova preset), restyled to `DESIGN.md`.
-- Zod 4, React Hook Form, TanStack Table, dnd-kit, date-fns with `@date-fns/tz`, Tiptap, `@react-pdf/renderer`, `qrcode`.
+- Zod 4, React Hook Form, TanStack Table, dnd-kit, date-fns (time zones through `Intl.DateTimeFormat`; `@date-fns/tz` dropped in U03b, see STATE.md 2026-11-30), Tiptap, `@react-pdf/renderer`, `qrcode`.
 - Inngest for jobs, Resend + React Email for app email, PostHog for analytics (IDs only), Sentry for errors.
 - Tests: Vitest, React Testing Library, Playwright with axe. Database tests are Vitest against the hosted DEV project (ADR-0008).
 

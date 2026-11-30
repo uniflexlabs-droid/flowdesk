@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
 import { APP_NAME } from "@/lib/brand"
@@ -5,6 +6,7 @@ import { APP_NAME } from "@/lib/brand"
 import { serverEnv } from "@/lib/env"
 import { isStyleguideEnabled } from "@/lib/styleguide"
 
+import { MoneyDates } from "./_components/money-dates"
 import { Patterns } from "./_components/patterns"
 import { Primitives } from "./_components/primitives"
 
@@ -131,6 +133,10 @@ export default function Styleguide() {
       </p>
 
       <Primitives />
+      {/* The inline Calendar works out "today" per visit, so it renders at request time. */}
+      <Suspense fallback={null}>
+        <MoneyDates />
+      </Suspense>
       <Patterns />
     </main>
   );

@@ -4,6 +4,7 @@ import {
   MAX_DOCUMENT_PAISE,
   MAX_LINE_PAISE,
   formatINR,
+  formatINRInput,
   mulRate,
   parseINR,
   percentOf,
@@ -119,6 +120,28 @@ describe("formatINR", () => {
     [-5n, "-₹0.05"],
   ])("%s → %s", (paise, expected) => {
     expect(formatINR(paise)).toBe(expected)
+  })
+
+  it("adds + to positive amounts only when signed", () => {
+    expect(formatINR(12345n, { signed: true })).toBe("+₹123.45")
+    expect(formatINR(-12345n, { signed: true })).toBe("-₹123.45")
+    expect(formatINR(0n, { signed: true })).toBe("₹0.00")
+  })
+})
+
+describe("formatINRInput", () => {
+  it.each([
+    [12345650n, "1,23,456.50"],
+    [0n, "0.00"],
+    [-1200n, "-12.00"],
+  ])("%s → %s", (paise, expected) => {
+    expect(formatINRInput(paise)).toBe(expected)
+  })
+
+  it("round-trips with parseINR", () => {
+    for (const paise of [1n, 12345650n, MAX_LINE_PAISE]) {
+      expect(parseINR(formatINRInput(paise))).toEqual({ ok: true, paise })
+    }
   })
 })
 

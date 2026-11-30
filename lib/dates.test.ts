@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import {
+  dateStringToLocalDate,
   DEFAULT_TZ,
   financialYearOf,
   formatDate,
+  formatDayLabel,
   formatDateTime,
   isDateString,
   isOverdue,
+  localDateToDateString,
   todayIn,
 } from "@/lib/dates"
 
@@ -96,5 +99,29 @@ describe("isDateString", () => {
     expect(isDateString("2026-02-29")).toBe(false)
     expect(isDateString("2026-13-01")).toBe(false)
     expect(isDateString("2026-1-01")).toBe(false)
+  })
+})
+
+describe("dateStringToLocalDate and localDateToDateString", () => {
+  it("is local midnight of the same calendar day", () => {
+    const date = dateStringToLocalDate("2026-11-09")
+    expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([2026, 10, 9, 0])
+  })
+
+  it("round-trips, including leap days and year ends", () => {
+    for (const day of ["2026-11-09", "2028-02-29", "2026-12-31", "2027-01-01"]) {
+      expect(localDateToDateString(dateStringToLocalDate(day))).toBe(day)
+    }
+  })
+
+  it("rejects a date that doesn't exist", () => {
+    expect(() => dateStringToLocalDate("2026-02-30")).toThrow(RangeError)
+  })
+})
+
+describe("formatDayLabel", () => {
+  it("starts with the day number the calendar shows", () => {
+    expect(formatDayLabel(new Date(2026, 10, 9))).toBe("9 November 2026, Monday")
+    expect(formatDayLabel(new Date(2028, 1, 29))).toBe("29 February 2028, Tuesday")
   })
 })
