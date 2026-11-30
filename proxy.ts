@@ -1,12 +1,23 @@
 import type { NextRequest } from "next/server"
 
 import { updateSession } from "@/lib/middleware"
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id"
 
 // Refreshes the Supabase session on every page request and applies the
 // optimistic route rules in lib/middleware.ts. This is not the security
 // boundary: pages, route handlers and server actions re-check with getClaims().
+//
+// It also gives every request an ID (mvp-plan §2.10). The ID is set on the
+// request before updateSession runs, so the request headers forwarded by
+// NextResponse.next({ request }) carry it to pages and actions
+// (lib/request-id.server.ts), and it is echoed on the response.
 export async function proxy(request: NextRequest) {
-  return await updateSession(request)
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER))
+  request.headers.set(REQUEST_ID_HEADER, requestId)
+
+  const response = await updateSession(request)
+  response.headers.set(REQUEST_ID_HEADER, requestId)
+  return response
 }
 
 export const config = {

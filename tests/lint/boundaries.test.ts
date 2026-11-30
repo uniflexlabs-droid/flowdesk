@@ -36,6 +36,7 @@ describe("boundary lint", () => {
     ["modules/b/domain/imports-react.ts", "domain/ never imports Next.js, React or Supabase"],
     ["modules/b/domain/imports-lib.ts", "domain/ imports only lib/money and lib/dates"],
     ["modules/b/domain/imports-data.ts", "domain/ imports only domain/ code"],
+    ["modules/b/components/imports-admin.ts", "The secret-key client is for jobs, webhooks"],
   ])("rejects %s", (file, message) => {
     const messages = messagesFor(file)
     expect(messages).toHaveLength(1)
@@ -47,6 +48,7 @@ describe("boundary lint", () => {
     "modules/b/index.ts",
     "app/imports-module-components.ts",
     "modules/b/domain/imports-allowed.ts",
+    "modules/b/jobs/imports-admin.ts",
   ])("allows %s", (file) => {
     expect(messagesFor(file)).toEqual([])
   })

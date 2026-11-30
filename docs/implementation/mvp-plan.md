@@ -469,9 +469,9 @@ Expected failures are returned, not thrown. Unexpected ones are thrown, caught a
 | Money | Integer **paise** in `bigint` columns ending `_paise`. Never floats. Currency column fixed to `INR` in the MVP |
 | Quantities | Integer thousandths in `quantity_milli` (1.5 hours = 1500) |
 | Rates and percentages | Basis points in `_bp` columns (18% = 1800) |
-| Line amount | `round_half_up(quantity_milli × rate_paise / 1000)`, using BigInt in `domain/money.ts` |
+| Line amount | `round(quantity_milli × rate_paise / 1000)`, half away from zero (12.5 → 13, −12.5 → −13; STATE.md 2026-11-30), using BigInt in `lib/money.ts` (`mulRate`) |
 | Discount | Optional per line, in basis points; taxable value = amount − discount |
-| GST | Supplier state (workspace) vs place of supply (default: client's billing state; editable per invoice). Same state → CGST and SGST, each at half the rate, each rounded half-up on the taxable value. Different state → IGST at the full rate. Tax computed per line, then summed |
+| GST | Supplier state (workspace) vs place of supply (default: client's billing state; editable per invoice). Same state → CGST and SGST, each at half the rate, each rounded half away from zero on the taxable value. Different state → IGST at the full rate. Tax computed per line, then summed |
 | Unregistered studio | No tax lines; the document is titled "Invoice", not "Tax Invoice" |
 | Display | `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })` → ₹1,23,456.00. Dates as "12 Nov 2026" |
 | Time | Store `timestamptz` (UTC). Due dates are `date`. "Today" and "overdue" use the **workspace time zone** |
@@ -1200,7 +1200,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 **Scope.**
 - `lib/result.ts`, `lib/errors.ts`: `Result`, `AppError`, codes and helpers (§2.9).
 - `lib/logger.ts` (structured JSON with request ID); request ID created in `proxy.ts`.
-- `lib/money.ts`: paise arithmetic, half-up rounding, BigInt multiplication, `formatINR`, `parseINR` ("1,23,456.50" → 12345650).
+- `lib/money.ts`: paise arithmetic, rounding half away from zero, BigInt multiplication, `formatINR`, `parseINR` ("1,23,456.50" → 12345650).
 - `lib/dates.ts`: today in a time zone, `isOverdue(dueDate, tz, now)`, financial year of a date and its label, display formats.
 - `lib/validators.ts`: GSTIN (format, state code, check character), PAN, IFSC, UPI ID, PIN code, Indian phone.
 - `lib/analytics.ts`: PostHog server client; `track(event, { workspaceId, userId, ...props })`. In development and tests it throws if a property looks like an email or phone number.

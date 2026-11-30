@@ -22,6 +22,12 @@ const serverSchema = z.object({
   SENTRY_DSN: optional(z.url()),
   // "true" opens /styleguide in a production build (end-to-end tests only; see lib/styleguide.ts).
   STYLEGUIDE_ENABLED: optional(z.enum(["true", "false"])).transform((value) => value === "true"),
+  // Secret key for lib/admin.ts (jobs, webhooks, test setup). Optional until a unit needs it;
+  // createAdminClient() throws without it.
+  SUPABASE_SECRET_KEY: optional(z.string().trim().min(1)),
+  // PostHog server-side events. Analytics stays off without a key.
+  POSTHOG_KEY: optional(z.string().trim().min(1)),
+  POSTHOG_HOST: optional(z.url()),
 })
 
 export type PublicEnv = z.output<typeof publicSchema>
@@ -87,6 +93,9 @@ export function serverEnv(): ServerEnv {
   cachedServer ??= parseServerEnv({
     SENTRY_DSN: process.env.SENTRY_DSN,
     STYLEGUIDE_ENABLED: process.env.STYLEGUIDE_ENABLED,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    POSTHOG_KEY: process.env.POSTHOG_KEY,
+    POSTHOG_HOST: process.env.POSTHOG_HOST,
   })
   return cachedServer
 }
