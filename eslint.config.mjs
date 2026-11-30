@@ -78,11 +78,31 @@ const domainRules = {
   },
 };
 
+// The secret-key client bypasses RLS (mvp-plan §2.6): never in UI code.
+// Jobs, webhooks, test setup and named trusted flows import it directly.
+const adminClientRules = {
+  files: ["**/components/**", "**/app/**/page.tsx", "**/app/**/layout.tsx"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "@/lib/admin",
+            message: "The secret-key client is for jobs, webhooks, test setup and named trusted flows only (mvp-plan §2.6).",
+          },
+        ],
+      },
+    ],
+  },
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   boundaryRules,
   domainRules,
+  adminClientRules,
   globalIgnores([
     ".next/**",
     "out/**",

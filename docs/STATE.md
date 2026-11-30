@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** none. U01b, U02a and U02b merged in PR #4 with green CI.
-**Next unit:** U03 core libraries (`lib/logger.ts`, request IDs, `Result`, `MoneyDisplay`/`MoneyInput`, `DateDisplay`/`DatePicker`, Calendar restyle).
+**Current unit:** U03a core libraries, in review on branch `u03a-core-libraries` (all checks passed locally on 2026-11-30).
+**Next unit:** U03b money and date components (`MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker`, Calendar restyle).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -13,7 +13,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U00 | Done | Merged in PR #1. `main` protected (Q-03) |
 | U01 | Partly built | U01a done, merged in PR #2 (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b merged in PR #4 (CI, nightly, `vercel.json`): CI green on the PR (U01-AC-01), preview served from `bom1` (U01-AC-04). Staging deferred |
 | U02 | Done | U02a primitives and U02b patterns, gallery at `/styleguide` (public; 404 in production unless `STYLEGUIDE_ENABLED`). Merged in PR #4. Calendar, Table, Chart restyled in U03, U13, U39 |
-| U03 | Partly built | `lib/client.ts`, `lib/server.ts`, `lib/middleware.ts`, `proxy.ts` |
+| U03 | Partly built | U03a built: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b (components) next |
 | U04, U05 | Not started | |
 | U06 | Partly built | `workspaces`, `workspace_members`, `profiles`, `create_workspace(name, kind)`, cross-tenant tests |
 | U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
@@ -34,6 +34,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-11-29 | Founder skipped ahead to app work with U01b uncommitted; U02 next, as the plan orders | this file |
 | 2026-11-29 | `main` protected: PRs only, `ci` check required and branch up to date, applies to admins, no force-push or deletion, no review approval required (solo founder) (Q-03) | GitHub branch settings |
 | 2026-11-29 | `/styleguide` is public and 404s in production unless `STYLEGUIDE_ENABLED=true` (set only by Playwright's web server) | `lib/styleguide.ts`, DESIGN.md 1.6 |
+| 2026-11-30 | Money rounds half away from zero (12.5 → 13, −12.5 → −13), so a credit note is exactly the negative of its invoice. CA to confirm (A-13) | `lib/money.ts`, mvp-plan §2.15, ADR-0004 |
+| 2026-11-30 | `tsconfig` target ES2017 → ES2020 for BigInt literals (type-check only; Next compiles with SWC) | `tsconfig.json` |
 
 ## Open questions
 
@@ -46,6 +48,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | A-13 | CA review of invoices | Book before U27 | Beta (blocking) |
 | PR-Q-1–4 | Approve plans and prices | See pricing §9 | U10 |
 | SU-AS-02 | Terms of Service and Privacy Policy pages | — | Public sign-up |
+| Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
 
