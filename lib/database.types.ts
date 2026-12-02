@@ -39,6 +39,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          request_id: string | null
+          summary: NonNullable<Json>
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          request_id?: string | null
+          summary?: NonNullable<Json>
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          request_id?: string | null
+          summary?: NonNullable<Json>
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -47,6 +92,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -63,6 +109,25 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          hits?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -70,6 +135,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role: Database["public"]["Enums"]["workspace_role"]
@@ -100,6 +166,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["workspace_kind"]
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -121,10 +188,41 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      audit_log_guard_check: { Args: { p_id: string }; Returns: Json }
       create_workspace: {
         Args: {
           p_kind: Database["public"]["Enums"]["workspace_kind"]
           p_name: string
+        }
+        Returns: string
+      }
+      rate_limit_hit: {
+        Args: { p_key: string; p_max_hits: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      tables_without_rls: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      write_audit: {
+        Args: {
+          p_action: string
+          p_entity_id?: string
+          p_entity_type: string
+          p_request_id?: string
+          p_summary?: Json
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      write_audit_system: {
+        Args: {
+          p_action: string
+          p_entity_id?: string
+          p_entity_type: string
+          p_request_id?: string
+          p_summary?: Json
+          p_workspace_id: string
         }
         Returns: string
       }

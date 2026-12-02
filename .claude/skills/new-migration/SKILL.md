@@ -16,7 +16,7 @@ Sources: mvp-plan §3.1 (conventions), §3.2 (tenant isolation), §5.3 (test mat
 ## Each table
 
 - [ ] `id uuid primary key default gen_random_uuid()`; plural `snake_case` name; foreign keys `<entity>_id`.
-- [ ] `workspace_id uuid not null references public.workspaces (id) on delete cascade` (the only exception is `profiles`, ADR-0003).
+- [ ] `workspace_id uuid not null references public.workspaces (id) on delete cascade` (recorded exceptions: `profiles`, ADR-0003, and `rate_limits`, U04; any other needs the founder's approval).
 - [ ] Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)` so a row can't point across workspaces.
 - [ ] `client_id` on every record a client can see, set once.
 - [ ] `created_at`, `updated_at` (shared trigger), `created_by`.
@@ -30,7 +30,7 @@ Sources: mvp-plan §3.1 (conventions), §3.2 (tenant isolation), §5.3 (test mat
 
 ## Functions
 
-- [ ] Helpers live in the existing `private` schema (not exposed through the API), `security definer`, `stable`, `set search_path = ''`. (The plan's §3.2 calls this schema `app`; see open question Q-02 in `docs/STATE.md`.)
+- [ ] Helpers live in the existing `private` schema (not exposed through the API), `security definer`, `stable`, `set search_path = ''` (Q-02). Functions the app or tests call through the API go in `public` with execute revoked from `public, anon, authenticated, service_role` and granted only to the role that needs it (Supabase's default privileges grant new objects in `public` to all three).
 - [ ] Trusted functions check the caller's role, validate every argument, raise clear error codes, and are idempotent where the unit says so.
 - [ ] `revoke execute … from public, anon`; grant only to the roles that need it.
 - [ ] Views use `security_invoker = true`.
@@ -38,7 +38,7 @@ Sources: mvp-plan §3.1 (conventions), §3.2 (tenant isolation), §5.3 (test mat
 ## Tests (tests/rls, Vitest, against DEV)
 
 - [ ] Apply to DEV: `supabase db push`, then `pnpm db:types`.
-- [ ] Copy `tests/rls/_template.test.ts` (from U04) for each new table. Until U04 lands, follow `tests/rls/identity.test.ts`.
+- [ ] Copy `tests/rls/_template.test.ts` for each new table; actors come from `actors()` in `tests/rls/helpers.ts`, fixtures from `tests/fixtures/factories.ts`.
 - [ ] Every actor in mvp-plan §5.3 (anonymous, outsider, owner, admin, member on and off the project, client A, client B) tries select, insert, update and delete, and the result is asserted.
 - [ ] Trusted functions: allowed roles, refused roles, bad input, run twice.
 - [ ] Queries under test use the publishable key as signed-in users; the secret key only creates fixtures.
