@@ -2,7 +2,7 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U04 database foundations and security test harness, built on branch `u04-database-foundations`, review fixes applied (uncommitted). CI needs GitHub `dev` secrets `SUPABASE_DEV_SECRET_KEY` and `TEST_SUPABASE_URL`.
+**Current unit:** U04 database foundations and security test harness, in review as PR #8 on branch `u04-database-foundations`.
 **Next unit:** U05 email and background jobs (Q-05 needed).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
@@ -37,9 +37,9 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-11-30 | Money rounds half away from zero (12.5 → 13, −12.5 → −13), so a credit note is exactly the negative of its invoice. CA to confirm (A-13) | `lib/money.ts`, mvp-plan §2.15, ADR-0004 |
 | 2026-11-30 | `tsconfig` target ES2017 → ES2020 for BigInt literals (type-check only; Next compiles with SWC) | `tsconfig.json` |
 | 2026-11-30 | `@date-fns/tz` removed: its `TZDate` reads the clock on construction, which Next's prerender rejects. Time zones go through `Intl.DateTimeFormat` in `lib/dates.ts` | `lib/dates.ts`, mvp-plan §2.1, ADR-0001 |
-| 2026-11-30 | Database helpers stay in schema `private`, not `app` (Q-02) | `docs/specs/U04-database-foundations.md`, mvp-plan §3.2 |
 | 2026-11-30 | Studio app on one domain (`app.<site>`); client portal on its own subdomain (`client.<site>`). Details in Q-05 | this file |
-| 2026-12-01 | `rate_limits` has no `workspace_id`: second recorded exception after `profiles` (limits run before a workspace exists; secret key only, hashed keys). The rate limiter is a named trusted flow | CLAUDE.md rules 1–2, mvp-plan §2.6, §3.1 |
+| 2026-12-01 | Database helpers stay in schema `private`, not `app` (Q-02, decided 2026-11-30); mvp-plan §3.2 renamed. `rate_limits` has no `workspace_id`: second recorded exception after `profiles` (limits run before a workspace exists; secret key only, hashed keys). The rate limiter is a named trusted flow | CLAUDE.md rules 1–2, mvp-plan §2.6, §3.1 |
+| 2026-12-02 | `cross-spawn` pinned to `^7.1.2` by override (GHSA-ghv9-86vm-4v8m, critical; dev tooling via the shadcn CLI) so CI's audit passes. Outside U04's scope, shipped in its PR | `pnpm-workspace.yaml` |
 | 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
