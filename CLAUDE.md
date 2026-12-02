@@ -41,8 +41,8 @@ No `src/`; `@/*` maps to the repo root. Full tree: mvp-plan §2.3.
 
 ## Hard rules
 
-1. Every table has `workspace_id` and row-level security enabled in the migration that creates it, deny by default, with its policies and §5.3 tests. (`profiles` is the one recorded exception.)
-2. Query with the user-scoped client (`lib/server.ts`, `lib/client.ts`). The secret-key client (`lib/admin.ts`, `server-only`) only in Inngest jobs, webhooks, test fixtures and the trusted flows a unit names (mvp-plan §2.6), and every query on it sets `workspace_id`.
+1. Every table has `workspace_id` and row-level security enabled in the migration that creates it, deny by default, with its policies and §5.3 tests. (Recorded exceptions without `workspace_id`: `profiles` and `rate_limits`.)
+2. Query with the user-scoped client (`lib/server.ts`, `lib/client.ts`). The secret-key client (`lib/admin.ts`, `server-only`) only in Inngest jobs, webhooks, test fixtures and the trusted flows a unit names (mvp-plan §2.6), and every query on it sets `workspace_id` (except the rate limiter, `lib/rate-limit.ts`, whose `rate_limits` table has none).
 3. Money in integer paise (`bigint`, `_paise`), rates in basis points (`_bp`), quantities in thousandths (`_milli`). No floats for money.
 4. Business rules live in `domain/`, once. Tax, totals, balances and invoice status are computed on the server, never taken from the browser. Never store invoice status or overdue state.
 5. Import another module only through its `index.ts`.

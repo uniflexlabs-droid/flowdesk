@@ -1,9 +1,19 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import { expect } from "vitest"
 
 import type { Database } from "@/lib/database.types"
 
+import {
+  addMember,
+  anonymousClient,
+  createTestUser,
+  createTestWorkspace,
+  type TestUser,
+} from "../fixtures/factories"
+
 // Cross-tenant tests run against the hosted DEV project with the publishable key,
-// exactly as the app queries. The secret (service-role) key is never used here.
+// exactly as the app queries. The secret key only creates fixtures
+// (tests/fixtures/factories.ts) and checks results no user may see.
 // vitest.config.ts loads .env.local and .env.test.local.
 
 export type TestClient = SupabaseClient<Database>
@@ -84,4 +94,122 @@ export async function ensureOwnedWorkspace(user: SignedInUser, name: string): Pr
     throw new Error(`create_workspace failed: ${created.error.code} ${created.error.message}`)
   }
   return created.data
+}
+
+// ---------------------------------------------------------------------------
+// Actors for the §5.3 matrix (U04). Fresh users per test file, made by
+// tests/fixtures/factories.ts; call cleanup() from that file in afterAll.
+// Later units add their actors here: member on and off a project (U17),
+// client A and client B (U13).
+// ---------------------------------------------------------------------------
+
+export type Actors = {
+  /** The workspace under test, owned by `owner`. */
+  workspaceId: string
+  /** The outsider's own workspace. */
+  otherWorkspaceId: string
+  anon: TestClient
+  outsider: TestUser
+  owner: TestUser
+  admin: TestUser
+  member: TestUser
+}
+
+export type ActorName = "anon" | "outsider" | "owner" | "admin" | "member"
+export const ACTOR_NAMES: readonly ActorName[] = ["anon", "outsider", "owner", "admin", "member"]
+
+export function clientOf(actors: Actors, name: ActorName): TestClient {
+  return name === "anon" ? actors.anon : actors[name].client
+}
+
+export async function actors(): Promise<Actors> {
+  // allSettled, so every user that was created is registered for cleanup()
+  // before a failure is thrown.
+  const settled = await Promise.allSettled(
+    (["owner", "admin", "member", "outsider"] as const).map((label) => createTestUser(label)),
+  )
+  const failed = settled.find((result) => result.status === "rejected")
+  if (failed) throw failed.reason
+  const [owner, admin, member, outsider] = settled.map((result) => (result as PromiseFulfilledResult<TestUser>).value)
+  if (!owner || !admin || !member || !outsider) throw new Error("Could not create the test actors")
+
+  const [workspaceId, otherWorkspaceId] = await Promise.all([
+    createTestWorkspace(owner),
+    createTestWorkspace(outsider),
+  ])
+  await Promise.all([addMember(workspaceId, admin, "admin"), addMember(workspaceId, member, "member")])
+
+  return { workspaceId, otherWorkspaceId, anon: anonymousClient(), outsider, owner, admin, member }
+}
+
+// Untyped view of a client so one helper works for every table. Tests still
+// name tables from the generated types.
+type TableName = keyof Database["public"]["Tables"]
+type Row = Record<string, unknown>
+const untyped = (client: TestClient) => client as unknown as SupabaseClient
+
+/**
+ * Asserts what `client` can read from `table` with `filter`:
+ * a row count, or "denied" (Postgres 42501, no grant).
+ */
+export async function expectRead(
+  client: TestClient,
+  table: TableName,
+  filter: Row,
+  expected: number | "denied",
+): Promise<void> {
+  const { data, error } = await untyped(client).from(table).select("*").match(filter)
+  if (expected === "denied") {
+    expect(error?.code, `select on ${table} should be refused`).toBe("42501")
+    expect(data ?? []).toEqual([])
+  } else {
+    expect(error, `select on ${table} failed`).toBeNull()
+    expect(data, `select on ${table}`).toHaveLength(expected)
+  }
+}
+
+export type WriteAttempt =
+  | { op: "insert"; row: Row }
+  | { op: "update"; set: Row; match: Row }
+  | { op: "delete"; match: Row }
+
+// Postgres "insufficient privilege": no grant, or a row that fails an RLS policy.
+const PERMISSION_DENIED = "42501"
+
+/**
+ * Asserts that a write changes nothing because of security, not by accident:
+ * either Postgres refuses it with 42501 (no grant, or the row fails a policy),
+ * or, for update and delete, RLS filters every row out (no error, zero rows).
+ * Any other error (a missing column, a bad uuid, a check violation) fails the
+ * test, because it would hide whether the policy itself refused. Pass
+ * `allowCodes` only when a different refusal is the expected outcome, for
+ * example a trigger with its own code. Returns the error code, if any.
+ * Check the rows with the admin client afterwards.
+ */
+export async function expectWriteDenied(
+  client: TestClient,
+  table: TableName,
+  attempt: WriteAttempt,
+  { allowCodes = [] }: { allowCodes?: string[] } = {},
+): Promise<string | null> {
+  const from = untyped(client).from(table)
+  const query =
+    attempt.op === "insert"
+      ? from.insert(attempt.row)
+      : attempt.op === "update"
+        ? from.update(attempt.set).match(attempt.match)
+        : from.delete().match(attempt.match)
+  const { data, error } = await query.select()
+  const refusals = [PERMISSION_DENIED, ...allowCodes]
+  if (error) {
+    expect(
+      refusals,
+      `${attempt.op} on ${table} failed with ${error.code} (${error.message}), not a security refusal`,
+    ).toContain(error.code)
+  } else if (attempt.op === "insert") {
+    expect.fail(`insert into ${table} should be refused`)
+  } else {
+    expect(data, `${attempt.op} on ${table} should change no rows`).toEqual([])
+  }
+  return error?.code ?? null
 }

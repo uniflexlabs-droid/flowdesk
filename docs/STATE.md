@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U03b money and date components, in review on branch `u03b-money-date-components` (checks run locally on 2026-11-30; see last verified state).
-**Next unit:** U04 database foundations and security test harness (Q-02 needed).
+**Current unit:** U04 database foundations and security test harness, in review as PR #8 on branch `u04-database-foundations`.
+**Next unit:** U05 email and background jobs (Q-05 needed).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -13,8 +13,9 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U00 | Done | Merged in PR #1. `main` protected (Q-03) |
 | U01 | Partly built | U01a done, merged in PR #2 (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b merged in PR #4 (CI, nightly, `vercel.json`): CI green on the PR (U01-AC-01), preview served from `bom1` (U01-AC-04). Staging deferred |
 | U02 | Done | U02a primitives and U02b patterns, gallery at `/styleguide` (public; 404 in production unless `STYLEGUIDE_ENABLED`). Merged in PR #4. Calendar restyled in U03b; Table, Chart in U13, U39 |
-| U03 | Done (U03b in review) | U03a merged in PR #6: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
-| U04, U05 | Not started | |
+| U03 | Done | U03a merged in PR #6, U03b in PR #7: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
+| U04 | Done (not yet committed) | Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
+| U05 | Not started | Also: sweep job for expired `rate_limits` rows (F-01, from U04) |
 | U06 | Partly built | `workspaces`, `workspace_members`, `profiles`, `create_workspace(name, kind)`, cross-tenant tests |
 | U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
 | U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
@@ -31,26 +32,28 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-11-29 | Sentry account, DSN and source maps deferred to the beta gate. The U01a code stays in and is off without a DSN; later units call Sentry as planned and tests stub it | mvp-plan §6.3 beta gate, U01 |
 | 2026-11-29 | Supabase staging project deferred. U01b builds CI and Vercel only; previews point at DEV; U01 stays Partly built until staging exists | `docs/specs/U01b-ci-vercel-staging.md` |
 | 2026-11-29 | App and company names live in `lib/brand.ts` (`APP_NAME`, `COMPANY_NAME`, `COMPANY_WORDMARK`); UI, page titles (root layout title template) and later emails read them. Pages set short titles only | `lib/brand.ts`, `app/layout.tsx` |
-| 2026-11-29 | Founder skipped ahead to app work with U01b uncommitted; U02 next, as the plan orders | this file |
 | 2026-11-29 | `main` protected: PRs only, `ci` check required and branch up to date, applies to admins, no force-push or deletion, no review approval required (solo founder) (Q-03) | GitHub branch settings |
 | 2026-11-29 | `/styleguide` is public and 404s in production unless `STYLEGUIDE_ENABLED=true` (set only by Playwright's web server) | `lib/styleguide.ts`, DESIGN.md 1.6 |
 | 2026-11-30 | Money rounds half away from zero (12.5 → 13, −12.5 → −13), so a credit note is exactly the negative of its invoice. CA to confirm (A-13) | `lib/money.ts`, mvp-plan §2.15, ADR-0004 |
 | 2026-11-30 | `tsconfig` target ES2017 → ES2020 for BigInt literals (type-check only; Next compiles with SWC) | `tsconfig.json` |
 | 2026-11-30 | `@date-fns/tz` removed: its `TZDate` reads the clock on construction, which Next's prerender rejects. Time zones go through `Intl.DateTimeFormat` in `lib/dates.ts` | `lib/dates.ts`, mvp-plan §2.1, ADR-0001 |
+| 2026-11-30 | Studio app on one domain (`app.<site>`); client portal on its own subdomain (`client.<site>`). Details in Q-05 | this file |
+| 2026-12-01 | Database helpers stay in schema `private`, not `app` (Q-02, decided 2026-11-30); mvp-plan §3.2 renamed. `rate_limits` has no `workspace_id`: second recorded exception after `profiles` (limits run before a workspace exists; secret key only, hashed keys). The rate limiter is a named trusted flow | CLAUDE.md rules 1–2, mvp-plan §2.6, §3.1 |
+| 2026-12-02 | `cross-spawn` pinned to `^7.1.2` by override (GHSA-ghv9-86vm-4v8m, critical; dev tooling via the shadcn CLI) so CI's audit passes. Outside U04's scope, shipped in its PR | `pnpm-workspace.yaml` |
+| 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
 
 | ID | Question | Recommendation | Needed by |
 |---|---|---|---|
 | Q-01 | Do GST and totals run in TypeScript `domain/` (plan §2.15) or in Postgres functions (old `CLAUDE.md`)? | TypeScript `domain/`, server-side; triggers only for cached totals | U22 |
-| Q-02 | Helper schema: keep the existing `private` or create `app` (plan §3.2)? | Keep `private` | U04 |
 | A-04 | Task time = working hours only? | As in plan | U19 (blocking) |
 | A-12 | Build time adjustment requests? | — | U41 |
 | A-13 | CA review of invoices | Book before U27 | Beta (blocking) |
 | PR-Q-1–4 | Approve plans and prices | See pricing §9 | U10 |
 | SU-AS-02 | Terms of Service and Privacy Policy pages | — | Public sign-up |
+| Q-05 | Portal on `client.<site>`: one session shared across subdomains (cookie domain `.<site>`) or separate sessions? Also: host routing in `proxy.ts`, Supabase redirect URLs, two site URLs for email links, Vercel domains and previews. Plan puts the portal at `/w/[handle]/portal` on one domain | Separate sessions, decided in an ADR | U05 (email links), U08–U09 |
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-
-2026-11-30, local, branch `u03b-money-date-components`: typecheck, lint (clean), `pnpm test` (389 tests), `pnpm test:int` (no test files yet), `pnpm db:test` (13 tests) and `pnpm test:e2e` (18 tests at desktop and 360 px, including the production build, axe on the gallery, DatePicker by keyboard and the MoneyInput paste) all passed. Manual: `/styleguide` money and dates section in `pnpm dev`, no hydration errors. Not run on CI yet (runs on the PR).
+2026-12-02, local, branch `u04-database-foundations`, after review fixes: typecheck, lint (clean), `pnpm test` (400), `pnpm test:int` (no test files yet) and `pnpm db:test` (66: identity, RLS guard, rate limiter, `audit_log` matrix incl. the append-only trigger as table owner) all passed; no fixture users left on DEV. A throwaway check confirmed `expectWriteDenied` fails on a non-security error (PGRST204). Rolled-back probe: with RLS off, `tables_without_rls()` listed `u04_probe`. `pnpm test:e2e` not run (no screens). Not run on CI yet.

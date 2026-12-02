@@ -369,7 +369,7 @@ app/ (routes)  ──►  modules/<x>/index.ts  ──►  application/  ──�
 ### 2.6 Data access and auth in code
 
 - **Always use the user-scoped Supabase client** (`lib/server.ts`; `lib/client.ts` in Client Components), so database security rules apply to every query.
-- The **admin (secret-key) client** lives in `lib/admin.ts`, starts with `import 'server-only'`, and may be used only in: Inngest jobs, webhooks, test setup, and the few trusted flows named in units. Every admin-client query sets `workspace_id` explicitly.
+- The **admin (secret-key) client** lives in `lib/admin.ts`, starts with `import 'server-only'`, and may be used only in: Inngest jobs, webhooks, test setup, and the few trusted flows named in units (so far: the rate limiter in `lib/rate-limit.ts`, U04). Every admin-client query sets `workspace_id` explicitly, except the rate limiter's: `rate_limits` has no `workspace_id` (§3.1).
 - Verify the user on the server with `getClaims()` or `getUser()`. Never trust `getSession()` alone on the server.
 - `proxy.ts` refreshes the session cookie through `updateSession()` in `lib/middleware.ts`. It never makes authorisation decisions.
 - `requireMember(handle, { roles })` in `lib/auth/guards.ts` resolves the workspace from the URL handle, checks the current membership and returns `{ user, workspace, membership }`. Every studio page and action calls it. `requireClient(handle)` does the same for portal pages.
@@ -428,7 +428,7 @@ Expected failures are returned, not thrown. Unexpected ones are thrown, caught a
 - **Sentry** for server and client errors. Scrub emails, names, phone numbers, GSTINs, amounts and document text before sending.
 - **Logs** are structured JSON (`lib/logger.ts`). Log IDs, not personal data.
 - **PostHog**: server-side events for business actions, client-side only for page views. Identify users and workspaces by ID only. Session replay masks all text and inputs. Event names are `object_action` in snake_case (`invoice_issued`). Each unit lists its events.
-- **Audit log** (U04): append-only rows for sensitive actions (role changes, issuing or cancelling documents, signatures, payments, deletions, exports). Written by use cases inside the same transaction.
+- **Audit log** (U04): append-only rows for sensitive actions (role changes, issuing or cancelling documents, signatures, payments, deletions, exports). Written by use cases through `write_audit` right after the action succeeds, as the signed-in user (decision 2026-12-02: a separate call, not the same transaction, so an entry can be missing if that call fails). Where a missing entry is unacceptable, the action is a trusted SQL function that writes its entry in the same transaction through `private.insert_audit`. `entity_id` is not checked against the workspace until `assert_entity` (U16).
 
 ### 2.11 Background jobs (Inngest)
 
@@ -534,7 +534,7 @@ The exact columns are written in each unit's migration. This section sets the co
 |---|---|
 | Names | Tables `snake_case`, plural (`invoice_lines`). Columns `snake_case`. Foreign keys `<entity>_id` |
 | IDs | `id uuid primary key default gen_random_uuid()` |
-| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade` |
+| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces) and `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) |
 | Same-tenant references | Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)`. A row can never point at another workspace's row |
 | Client column | Records a client can see carry `client_id` directly (projects, quotations, contracts, scopes, invoices, credit notes, files, threads), set once and checked against the parent. This keeps client policies simple and fast |
 | Timestamps | `created_at timestamptz not null default now()`, `updated_at` maintained by a shared trigger, `created_by uuid` |
@@ -553,17 +553,17 @@ The exact columns are written in each unit's migration. This section sets the co
 
 Tenant isolation is a **security invariant**: signed in as one workspace, no query can return another workspace's rows, whatever the code does.
 
-**Helper functions** (schema `app`, not exposed through the API, `security definer`, `stable`, `set search_path = ''`):
+**Helper functions** (schema `private`, not exposed through the API, `security definer`, `stable`, `set search_path = ''`). Functions the app or tests call through the API (`create_workspace`, `write_audit`, `rate_limit_hit`) live in `public`, with execute revoked from everyone and granted only to the role that needs it:
 
 | Function | Returns |
 |---|---|
-| `app.my_role(ws)` | The caller's role in that workspace, or null |
-| `app.is_staff(ws)` | Owner, Admin or Member |
-| `app.is_manager(ws)` | Owner or Admin |
-| `app.is_owner(ws)` | Owner |
-| `app.my_client_id(ws)` | For a client membership, the client they belong to; otherwise null |
-| `app.on_project(project_id)` | The caller manages the workspace or is a member of that project |
-| `app.client_can_see(ws, client_id, area)` | The client's portal setting for `invoices`, `progress` or `messages` |
+| `private.my_role(ws)` | The caller's role in that workspace, or null |
+| `private.is_staff(ws)` | Owner, Admin or Member |
+| `private.is_manager(ws)` | Owner or Admin |
+| `private.is_owner(ws)` | Owner |
+| `private.my_client_id(ws)` | For a client membership, the client they belong to; otherwise null |
+| `private.on_project(project_id)` | The caller manages the workspace or is a member of that project |
+| `private.client_can_see(ws, client_id, area)` | The client's portal setting for `invoices`, `progress` or `messages` |
 
 **Policy patterns** (each unit applies the right one to each table and tests it):
 
@@ -1229,9 +1229,9 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 **Goal.** The shared database pieces and the tests that keep every later table secure.
 
 **Scope.**
-- First migration: schema `app`; extensions `pg_trgm`, `citext`, `pgcrypto`; `app.set_updated_at()` trigger function; `app.assert_entity(entity_type, entity_id, workspace_id)` for polymorphic links (extended as entity types are added).
-- `audit_log` (append-only; written only through `app.write_audit(...)`; no read policy until U45).
-- `rate_limits` table and `app.rate_limit_hit(key, window_seconds, max_hits)`; wrapper `lib/rate-limit.ts`.
+- First migration: extensions `pg_trgm`, `citext`, `pgcrypto`. Helpers live in the existing schema `private` (Q-02), which already holds `private.set_updated_at()`. `private.assert_entity` moves to U16, the first unit with a polymorphic link.
+- `audit_log` (append-only, enforced by a trigger; written only through `public.write_audit(...)` by staff, actor always the caller, and `public.write_audit_system(...)` by the secret key; no read policy until U45).
+- `rate_limits` table (hashed keys; no `workspace_id`, a recorded exception) and `public.rate_limit_hit(key, window_seconds, max_hits)`, secret key only; wrapper `lib/rate-limit.ts`.
 - `tests/rls/rls-enabled.test.ts`: fails if any table in `public` has security disabled. It calls a database function that lists such tables, executable only by `service_role`, through the admin client.
 - `tests/rls/_template.test.ts` implementing the §5.3 matrix, with actor helpers added to `tests/rls/helpers.ts` and the fixtures in `tests/fixtures/factories.ts`.
 
@@ -1401,7 +1401,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - EN-03 Usage is counted, not stored: seats (staff memberships plus pending member invites), active clients (defined in U13 and extended by later units), storage bytes, custom field count.
 - EN-04 Beta workspaces get plans through a script, `pnpm admin:set-plan <handle> <plan>`, which asks for confirmation against staging or production.
 
-**Also in this unit.** `app.entitlement(workspace_id, key)` and `app.usage(workspace_id, key)` in SQL; `entitlements.can()`, `remaining()` and `assertWithinLimit()` in TypeScript (returns `LIMIT_REACHED`); `LimitBanner`, `UpgradePrompt`, `ReadOnlyBanner`; Settings › Plan (current plan, trial days left, usage meters; "Upgrade" says "Contact us during beta" until U46).
+**Also in this unit.** `private.entitlement(workspace_id, key)` and `private.usage(workspace_id, key)` in SQL; `entitlements.can()`, `remaining()` and `assertWithinLimit()` in TypeScript (returns `LIMIT_REACHED`); `LimitBanner`, `UpgradePrompt`, `ReadOnlyBanner`; Settings › Plan (current plan, trial days left, usage meters; "Upgrade" says "Contact us during beta" until U46).
 
 **Acceptance.**
 - U10-AC-01 Changing a plan's feature value in the database changes behaviour with no code change.
@@ -1493,7 +1493,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - `clients` — `name`, `type` (`company`/`individual`), billing address with `state_code` (references `india_states`) and PIN, `gstin` (optional), `pan` (optional), `email`, `phone`, `website`, portal settings `portal_show_invoices`, `portal_show_progress`, `portal_allow_messages` (defaults from settings), `archived_at`.
 - `contacts` — `client_id` (nullable: a contact can exist without a client, §2.19 item 3), `full_name`, `email citext`, `phone`, `job_title`, `is_primary`, `is_billing`, `archived_at`.
 - Adds the foreign key from `workspace_members.client_id` to `clients`.
-- `app.usage(ws, 'clients.active_limit')`: in this unit, non-archived clients. U17, U26 and U27 narrow it to the pricing definition (open project, unsigned scope or unpaid invoice).
+- `private.usage(ws, 'clients.active_limit')`: in this unit, non-archived clients. U17, U26 and U27 narrow it to the pricing definition (open project, unsigned scope or unpaid invoice).
 
 **Rules.**
 - CL-01 Billing state is required (it decides GST place of supply). GSTIN is optional; when given it is validated and its state code must match.
@@ -1605,6 +1605,7 @@ Builds `DataTable`, `FilterBar`, `RecordLink`, `ClientPicker`, `ContactPicker`. 
 - `calls` — linked entity, `contact_id`, `direction` (`incoming`/`outgoing`), `occurred_at`, `duration_minutes`, `outcome`, `notes_json`.
 - `record_events` — linked entity, `type`, `summary`, `actor_user_id`. Written by use cases in other modules ("Invoice INV/26-27/0003 issued").
 - Linkable entities now: client, contact, lead. U17 adds project.
+- `private.assert_entity(entity_type, entity_id, workspace_id)` and the trigger that calls it (§3.1 Polymorphic links), deferred from U04.
 
 **Rules.**
 - AV-01 Notes, meetings and calls are internal. Clients never see them.
@@ -1637,7 +1638,7 @@ Builds `DataTable`, `FilterBar`, `RecordLink`, `ClientPicker`, `ContactPicker`. 
 - `project_members` — project, user. The lead is always a member.
 - `milestones` — `project_id`, `client_id` (copied), `name`, `description`, `due_date`, `position`, `completed_at`, `client_visible` (default true).
 - View `project_progress` (security invoker): milestone and task counts and percentages.
-- Extends: member read access to the clients and contacts of their projects (A-15); `app.on_project`; active-client usage counts open projects; project as a linkable entity for activity.
+- Extends: member read access to the clients and contacts of their projects (A-15); `private.on_project`; active-client usage counts open projects; project as a linkable entity for activity.
 
 **Rules.**
 - PJ-01 A project belongs to one non-archived client.
@@ -1800,8 +1801,8 @@ Builds `DataTable`, `FilterBar`, `RecordLink`, `ClientPicker`, `ContactPicker`. 
 **Scope.**
 - **Totals and GST** (`modules/documents/domain/`): line amounts, discounts, taxable value, CGST/SGST or IGST, totals, unregistered-studio case, place of supply, limits. `toDocumentView(snapshot)`: one view model for both the HTML preview and the PDF.
 - `LineItemsEditor` and `TotalsPanel`: catalog picker (services and packages), free-text line, quantity, unit, rate, discount, SAC, GST rate, reorder, delete, live totals labelled intra-state or inter-state.
-- `document_sequences` and `app.next_document_number(workspace_id, series, on_date)`: row lock, financial year from the date in the workspace's time zone, format from settings, 16-character check.
-- `share_links` (token hash, document, expiry default 30 days, revoked, last viewed) and `app.resolve_share_link(token)` returning only that document's public view.
+- `document_sequences` and `private.next_document_number(workspace_id, series, on_date)`: row lock, financial year from the date in the workspace's time zone, format from settings, 16-character check.
+- `share_links` (token hash, document, expiry default 30 days, revoked, last viewed) and `private.resolve_share_link(token)` returning only that document's public view.
 - `document_events` (sent, viewed, downloaded, reminded) and `signatures` (document, version hash, signer kind, signer user, typed name, consent text version, signed at, IP, user agent).
 - PDF: base template (studio header with logo, addresses, GSTIN; title, number, dates; line table; tax breakdown; totals; terms; footer; page numbers), the `document/render-pdf` job, `pdf_status` handling, `DocumentPreview`.
 
@@ -2316,7 +2317,7 @@ Client-facing emails (documents sent, work ready for approval, invoices, reminde
 
 **Scope.**
 - Searchable: clients, contacts, leads, projects, tasks, quotations, contracts, scopes, invoices (by number, client name or exact amount, e.g. "56640" or "56,640"), services, packages, file names, note text.
-- `search_tsv` generated columns and GIN indexes; trigram indexes on names; `app.search(query, per_type_limit)` (security invoker) returning type, ID, title, subtitle, link and rank.
+- `search_tsv` generated columns and GIN indexes; trigram indexes on names; `private.search(query, per_type_limit)` (security invoker) returning type, ID, title, subtitle, link and rank.
 - `CommandPalette`: grouped results, keyboard navigation, recent items (per user, per workspace, in local storage), quick actions (New client, New quotation, New invoice, New task) filtered by role.
 
 **Rules.**

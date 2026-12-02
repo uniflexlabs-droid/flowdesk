@@ -70,7 +70,12 @@ jobs:
           supabase link --project-ref "$PROJECT_REF"
           supabase db push
 
+      # The fixtures (tests/fixtures/factories.ts) create and delete test users
+      # with the DEV secret key, and refuse to run unless the URL is TEST_SUPABASE_URL.
       - name: Database tests
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_DEV_SECRET_KEY }}
+          TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
         run: pnpm db:test
 
       - name: Integration tests
