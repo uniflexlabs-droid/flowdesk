@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+# captured app email (lib/email/capture.ts)
+/tests/.outbox/
 
 # next.js
 /.next/

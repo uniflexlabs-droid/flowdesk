@@ -28,6 +28,16 @@ const serverSchema = z.object({
   // PostHog server-side events. Analytics stays off without a key.
   POSTHOG_KEY: optional(z.string().trim().min(1)),
   POSTHOG_HOST: optional(z.url()),
+  // Inngest (U05). Both optional: the local dev server needs neither. Inngest Cloud needs both.
+  INNGEST_EVENT_KEY: optional(z.string().trim().min(1)),
+  INNGEST_SIGNING_KEY: optional(z.string().trim().min(1)),
+  // App email (mvp-plan §2.12). "capture" writes to tests/.outbox/, "resend" sends.
+  // Unset: capture outside production, resend in production (lib/email/index.ts).
+  EMAIL_TRANSPORT: optional(z.enum(["capture", "resend"])),
+  // Needed only when EMAIL_TRANSPORT resolves to resend; a send without it fails as EXTERNAL.
+  RESEND_API_KEY: optional(z.string().trim().min(1)),
+  // Sender, e.g. "FlowDesk <notify@example.com>". Required by the Resend adapter.
+  EMAIL_FROM: optional(z.string().trim().min(3)),
 })
 
 export type PublicEnv = z.output<typeof publicSchema>
@@ -96,6 +106,11 @@ export function serverEnv(): ServerEnv {
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     POSTHOG_KEY: process.env.POSTHOG_KEY,
     POSTHOG_HOST: process.env.POSTHOG_HOST,
+    INNGEST_EVENT_KEY: process.env.INNGEST_EVENT_KEY,
+    INNGEST_SIGNING_KEY: process.env.INNGEST_SIGNING_KEY,
+    EMAIL_TRANSPORT: process.env.EMAIL_TRANSPORT,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
   })
   return cachedServer
 }

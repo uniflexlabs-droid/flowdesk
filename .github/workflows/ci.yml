@@ -78,8 +78,13 @@ jobs:
           TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
         run: pnpm db:test
 
+      # The rate-limit sweep test (U05) deletes rows with the DEV secret key; it
+      # refuses to run unless the URL is TEST_SUPABASE_URL, like tests/fixtures.
       - name: Integration tests
         run: pnpm test:int
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_DEV_SECRET_KEY }}
+          TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
 
       - name: Build
         run: pnpm build

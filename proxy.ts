@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except Next internals, the favicon and image files.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)",
+    // Everything except Next internals, the favicon, image files and the Inngest
+    // route (called by Inngest with signed requests, never with a session; U05).
+    "/((?!_next/static|_next/image|favicon.ico|api/inngest(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)",
   ],
 }

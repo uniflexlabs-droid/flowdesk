@@ -1,4 +1,7 @@
 allowBuilds:
+  # Downloads the Inngest dev server binary (U05).
+  inngest-cli: true
+  protobufjs: false
   sharp: false
   unrs-resolver: false
 overrides:

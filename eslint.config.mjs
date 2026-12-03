@@ -51,6 +51,22 @@ const boundaryRules = {
   },
 };
 
+// EM-01: app code never calls Resend directly; only the adapter imports it.
+// Flat config replaces a rule's options per file, so the two blocks below that
+// also set no-restricted-imports repeat this path.
+const resendImport = {
+  name: "resend",
+  message: "Send email through lib/email (sendEmail or getEmailSender), never Resend directly (EM-01).",
+};
+
+const resendRules = {
+  files: ["**/*.{ts,tsx,js,mjs}"],
+  ignores: ["lib/email/resend.ts"],
+  rules: {
+    "no-restricted-imports": ["error", { paths: [resendImport] }],
+  },
+};
+
 // domain/ is pure: only other domain/ code, lib/money and lib/dates.
 const domainRules = {
   files: ["**/modules/*/domain/**"],
@@ -58,6 +74,7 @@ const domainRules = {
     "no-restricted-imports": [
       "error",
       {
+        paths: [resendImport],
         patterns: [
           {
             group: ["next", "next/*", "react", "react/*", "react-dom", "@supabase/*"],
@@ -87,6 +104,7 @@ const adminClientRules = {
       "error",
       {
         paths: [
+          resendImport,
           {
             name: "@/lib/admin",
             message: "The secret-key client is for jobs, webhooks, test setup and named trusted flows only (mvp-plan §2.6).",
@@ -101,6 +119,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   boundaryRules,
+  resendRules,
   domainRules,
   adminClientRules,
   globalIgnores([
