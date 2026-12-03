@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names next,jobs --prefix-colors auto \"next dev\" \"inngest-cli dev --no-discovery -u http://localhost:3000/api/inngest\"",
+    "dev": "concurrently --kill-others-on-fail --names next,jobs --prefix-colors auto \"next dev\" \"pnpm dlx --allow-build=inngest-cli inngest-cli@1.53.0 dev --no-discovery -u http://localhost:3000/api/inngest\"",
     "dev:next": "next dev",
     "build": "next build",
     "start": "next start",
@@ -64,7 +64,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "eslint-plugin-boundaries": "7.4.5",
-    "inngest-cli": "^1.53.0",
     "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",

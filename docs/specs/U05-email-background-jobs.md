@@ -8,7 +8,7 @@
 
 **Dependencies (planned in §2.1; confirming the packages):**
 - Runtime: `inngest`, `resend`, `@react-email/components` (includes `render`).
-- Dev: `@inngest/test` (the plan's "Inngest's test helpers"), `inngest-cli` (local dev server), `concurrently` (so `pnpm dev` starts Next and the Inngest dev server together).
+- Dev: `@inngest/test` (the plan's "Inngest's test helpers"), `concurrently` (so `pnpm dev` starts Next and the Inngest dev server together). The dev server itself, `inngest-cli`, runs through `pnpm dlx` at a pinned version, not as a dependency (see below).
 
 **Build:**
 - **Environment (`lib/env.ts`, `.env.example`):** server variables `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` (both optional; Inngest's dev mode needs neither), `RESEND_API_KEY`, `EMAIL_FROM` (default `FlowDesk <notify@…>` from `lib/brand.ts` and the domain once verified), and `EMAIL_TRANSPORT` (`capture` | `resend`). The default is `capture` outside production and `resend` in production. Nothing new is required at startup, so CI builds and previews keep running before the Resend account exists. A `resend` send without a key fails as `EXTERNAL` (§2.10). It never fails silently.
@@ -45,7 +45,7 @@
 
 **Changed at build (2026-12-03):**
 - **`proxy.ts` skips `/api/inngest`.** At runtime the proxy redirected Inngest's calls to `/auth/login`, so the dev server couldn't register the functions. Inngest calls the route with signed requests and no session, so the matcher now excludes it (`proxy.test.ts`).
-- **`pnpm-workspace.yaml`** allows `inngest-cli`'s install script (it downloads the dev server binary) and denies `protobufjs`'s (an optional check, pulled in by `inngest`).
+- **`inngest-cli` is not a dependency.** As a devDependency it failed CI's `pnpm audit` (high: `tar` and `adm-zip`, which it uses to unpack its binary at install). Overriding `tar` to the patched 8.x breaks its install script (`tar.extract` no longer returns a stream). `pnpm dev` runs `pnpm dlx --allow-build=inngest-cli inngest-cli@1.53.0` instead: nothing lands in the lockfile or on CI. The old `tar` still unpacks Inngest's own release archive on developer machines. `pnpm-workspace.yaml` denies `protobufjs`'s optional install script (pulled in by `inngest`).
 - **`pnpm dev:next`** runs Next alone. `pnpm dev` runs both through `concurrently`.
 - **The capture adapter's file calls carry `turbopackIgnore`.** Without it, `pnpm build` warned that dynamic file access would trace the whole project into the server bundle.
 - **CI's integration step gets `SUPABASE_SECRET_KEY` and `TEST_SUPABASE_URL`.** The sweep test deletes with the secret key, and like the fixtures it refuses to run unless the URL is the test project.
