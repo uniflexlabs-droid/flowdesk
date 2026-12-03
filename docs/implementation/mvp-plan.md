@@ -303,11 +303,13 @@ flowdesk/                           no src/ directory; the @/* alias maps to the
 │  ├─ auth/                         auth helpers (exists) + guards.ts: requireUser, requireMember,
 │  │                                requireClient (U06)
 │  ├─ utils.ts                      cn re-export (exists)
-│  └─ env · errors · result · money · dates · validators · logger · analytics · rate-limit (U03, U04)
-├─ emails/                          React Email templates
+│  ├─ env · errors · result · money · dates · validators · logger · analytics · rate-limit (U03, U04)
+│  ├─ email/                        EmailSender port, Resend and capture adapters, sendEmail() (U05)
+│  └─ jobs/                         Inngest client and events, shared jobs, the served function list (U05)
+├─ emails/                          React Email templates, theme and base layout (U05)
 ├─ pdf/                             PDF templates
 ├─ proxy.ts                         session refresh (Next.js 16's name for middleware) (exists)
-├─ supabase/  config.toml · migrations/ (exists)
+├─ supabase/  config.toml · migrations/ · templates/ (Auth emails, U05) (exists)
 ├─ tests/     rls/ (database and cross-tenant tests, Vitest, exists) · e2e/<module>/ · fixtures/ · setup/
 ├─ public/brand/                    logo files (exists)
 └─ docs/ · .claude/ · CLAUDE.md · AGENTS.md · DESIGN.md     (see how-we-build.md)
@@ -1084,7 +1086,7 @@ Before the first real studio uses FlowDesk:
 - [ ] Database security tests cover every table; the cross-tenant test suite passes.
 - [ ] The CA has reviewed a sample tax invoice, retainer invoice and credit note (A-13), and changes are made.
 - [ ] Production Supabase (Pro, Mumbai): backups on, a restore tested on a copy.
-- [ ] Resend domain verified (SPF, DKIM, DMARC); auth emails use custom SMTP.
+- [ ] Resend domain verified (SPF, DKIM, DMARC); auth emails use custom SMTP (the `[auth.email.smtp]` block in `supabase/config.toml`, and the `supabase/templates/` files on staging and production, deferred from U05). Inngest app keys and `RESEND_API_KEY`, `EMAIL_FROM` set in Vercel.
 - [ ] Sentry and PostHog receiving events from production, with PII scrubbed. Sentry's project, DSN (in Vercel) and source-map upload are set up here, deferred from U01b (`STATE.md`, 2026-11-29).
 - [ ] Terms of Service and Privacy Policy pages live and linked from sign-up.
 - [ ] Beta studios are on a plan assigned by hand (U10); no payment collection yet.
@@ -1255,7 +1257,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - Inngest client, `/api/inngest` route, local dev server in `pnpm dev`.
 - `EmailSender` port; Resend adapter; capture adapter writing to `tests/.outbox/`. Chosen by environment.
 - React Email base layout (studio name, FlowDesk footer, plain-text version) and the `email/send` job with an idempotency key.
-- Supabase Auth email templates (confirm sign-up, sign-in link, reset password, change email) branded and stored in the repo; staging and production configured to send through Resend SMTP.
+- Supabase Auth email templates (confirm sign-up, sign-in link, reset password, change email) branded and stored in the repo; staging and production configured to send through Resend SMTP. *As built: neither project exists yet, so the SMTP switch moved to the beta gate (§6.3) with the SMTP block ready in `config.toml`; DEV gets the templates by pasting them into the dashboard (`docs/specs/U05-email-background-jobs.md`). Also built: the daily `rate_limits` sweep (U04 follow-up), and `proxy.ts` skips `/api/inngest`.*
 
 **Rules.**
 - EM-01 App code never calls Resend directly; it emits `email/send` or uses `EmailSender`.

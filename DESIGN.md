@@ -326,6 +326,12 @@ Invoice and contract PDFs (react-pdf) use Geist, ink on white, 1px `line` rules,
 
 ---
 
+### Email
+
+App emails (`emails/`, React Email) and Supabase Auth emails (`supabase/templates/`) follow the same look: white card with a 1px `line` border on `surface-2`, `card` radius, ink text, a black pill button, the studio's name on top, "Sent with FlowDesk by Uniflex Labs" in muted text at the foot. Email clients don't support CSS variables or web fonts, so emails use literal colour values and a system font stack. **Recorded exception to "no hard-coded colours":** the values live once in `emails/theme.ts`, mirrored from section 1.2, and are repeated only in `supabase/templates/*.html`. No images, shadows or gradients.
+
+---
+
 ## 6. Never do
 
 - Do not leave shadcn's default grey palette, default radii or default focus rings in place.

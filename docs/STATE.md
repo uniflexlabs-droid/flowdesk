@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U04 database foundations and security test harness, in review as PR #8 on branch `u04-database-foundations`.
-**Next unit:** U05 email and background jobs (Q-05 needed).
+**Current unit:** U05 email and background jobs, built on branch `u05-email-jobs` (not yet committed).
+**Next unit:** U06 identity data and trusted operations (Partly built; the work order covers the gap).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -14,8 +14,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U01 | Partly built | U01a done, merged in PR #2 (test projects, Playwright + axe, boundary lint, `lib/env.ts`, Sentry init, `/` redirect). U01b merged in PR #4 (CI, nightly, `vercel.json`): CI green on the PR (U01-AC-01), preview served from `bom1` (U01-AC-04). Staging deferred |
 | U02 | Done | U02a primitives and U02b patterns, gallery at `/styleguide` (public; 404 in production unless `STYLEGUIDE_ENABLED`). Merged in PR #4. Calendar restyled in U03b; Table, Chart in U13, U39 |
 | U03 | Done | U03a merged in PR #6, U03b in PR #7: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
-| U04 | Done (not yet committed) | Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
-| U05 | Not started | Also: sweep job for expired `rate_limits` rows (F-01, from U04) |
+| U04 | Done | Merged in PR #8. Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
+| U05 | Done (not yet committed) | Inngest (`lib/jobs/`, `/api/inngest`, dev server in `pnpm dev`), `EmailSender` port with Resend and capture (`tests/.outbox/`) adapters, `email/send` job, `emails/` base layout, auth templates in `supabase/templates/`, daily `rate_limits` sweep (F-01). Templates go into Supabase (DEV too) with Resend SMTP at the beta gate: Supabase won't edit templates without custom SMTP (founder, 2026-12-03) |
 | U06 | Partly built | `workspaces`, `workspace_members`, `profiles`, `create_workspace(name, kind)`, cross-tenant tests |
 | U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
 | U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
@@ -40,6 +40,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-11-30 | Studio app on one domain (`app.<site>`); client portal on its own subdomain (`client.<site>`). Details in Q-05 | this file |
 | 2026-12-01 | Database helpers stay in schema `private`, not `app` (Q-02, decided 2026-11-30); mvp-plan §3.2 renamed. `rate_limits` has no `workspace_id`: second recorded exception after `profiles` (limits run before a workspace exists; secret key only, hashed keys). The rate limiter is a named trusted flow | CLAUDE.md rules 1–2, mvp-plan §2.6, §3.1 |
 | 2026-12-02 | `cross-spawn` pinned to `^7.1.2` by override (GHSA-ghv9-86vm-4v8m, critical; dev tooling via the shadcn CLI) so CI's audit passes. Outside U04's scope, shipped in its PR | `pnpm-workspace.yaml` |
+| 2026-12-03 | Q-05 deferred to U08–U09; U05 uses one site URL. Resend SMTP for auth email and the templates on staging/production move to the beta gate (no such projects yet). Emails use literal colours from `emails/theme.ts` (DESIGN.md "Email" exception). `proxy.ts` skips `/api/inngest`. `inngest-cli` runs through `pnpm dlx` (pinned), not as a dependency: its `tar`/`adm-zip` failed the audit and can't be overridden | mvp-plan U05, §6.3, DESIGN.md |
 | 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
@@ -52,8 +53,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | A-13 | CA review of invoices | Book before U27 | Beta (blocking) |
 | PR-Q-1–4 | Approve plans and prices | See pricing §9 | U10 |
 | SU-AS-02 | Terms of Service and Privacy Policy pages | — | Public sign-up |
-| Q-05 | Portal on `client.<site>`: one session shared across subdomains (cookie domain `.<site>`) or separate sessions? Also: host routing in `proxy.ts`, Supabase redirect URLs, two site URLs for email links, Vercel domains and previews. Plan puts the portal at `/w/[handle]/portal` on one domain | Separate sessions, decided in an ADR | U05 (email links), U08–U09 |
+| Q-05 | Portal on `client.<site>`: one session shared across subdomains (cookie domain `.<site>`) or separate sessions? Also: host routing in `proxy.ts`, Supabase redirect URLs, two site URLs for email links, Vercel domains and previews. Plan puts the portal at `/w/[handle]/portal` on one domain | Separate sessions, decided in an ADR | U08–U09 (deferred from U05, founder 2026-12-03: U05 uses one site URL) |
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-2026-12-02, local, branch `u04-database-foundations`, after review fixes: typecheck, lint (clean), `pnpm test` (400), `pnpm test:int` (no test files yet) and `pnpm db:test` (66: identity, RLS guard, rate limiter, `audit_log` matrix incl. the append-only trigger as table owner) all passed; no fixture users left on DEV. A throwaway check confirmed `expectWriteDenied` fails on a non-security error (PGRST204). Rolled-back probe: with RLS off, `tables_without_rls()` listed `u04_probe`. `pnpm test:e2e` not run (no screens). Not run on CI yet.
+2026-12-03, local, branch `u05-email-jobs`: typecheck, lint (clean), `pnpm test` (34 files, 432), `pnpm test:int` (2 files, 5: U05-AC-01–03 with `@inngest/test`, the bad-props case, the sweep against DEV), `pnpm db:test` (66) and `pnpm build` (no warnings) all passed. Runtime: `pnpm dev`, the dev server registered 3 functions; two `email/send` events with one key left one email in `tests/.outbox/`. `pnpm test:e2e` not run (no screens). Not run on CI yet.

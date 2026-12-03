@@ -79,4 +79,19 @@ describe("parseServerEnv", () => {
     expect(error.message).toContain("STYLEGUIDE_ENABLED is invalid")
     expect(error.message).not.toContain("yes")
   })
+
+  it("reads the U05 job and email variables, all optional", () => {
+    const env = parseServerEnv({
+      INNGEST_EVENT_KEY: "evt",
+      INNGEST_SIGNING_KEY: "signkey-prod-x",
+      EMAIL_TRANSPORT: "resend",
+      RESEND_API_KEY: "re_x",
+      EMAIL_FROM: "FlowDesk <notify@example.com>",
+    })
+    expect(env).toMatchObject({ EMAIL_TRANSPORT: "resend", EMAIL_FROM: "FlowDesk <notify@example.com>" })
+    expect(parseServerEnv({ EMAIL_TRANSPORT: "" }).EMAIL_TRANSPORT).toBeUndefined()
+    const error = errorOf(() => parseServerEnv({ EMAIL_TRANSPORT: "smtp" }))
+    expect(error.message).toContain("EMAIL_TRANSPORT is invalid")
+    expect(error.message).not.toContain("smtp")
+  })
 })

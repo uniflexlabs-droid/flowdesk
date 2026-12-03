@@ -21,8 +21,8 @@ Built one unit at a time from `docs/implementation/mvp-plan.md`. Progress is in 
 
 pnpm (`pnpm@12`, Node `>=26`).
 
-- `pnpm dev` · `pnpm build` · `pnpm lint` (includes the §2.4 boundary rules) · `pnpm typecheck` · `pnpm test` (unit and component)
-- `pnpm test:int`: use-case integration tests (`modules/*/application/*.int.test.ts`) against DEV · `pnpm test:e2e`: Playwright + axe in `tests/e2e/`, builds and starts the app
+- `pnpm dev` (Next.js + Inngest dev server; `pnpm dev:next` for Next alone) · `pnpm build` · `pnpm lint` (includes the §2.4 boundary rules) · `pnpm typecheck` · `pnpm test` (unit and component)
+- `pnpm test:int`: integration tests for use cases and jobs (`modules/*/application/*.int.test.ts`, `lib/**/*.int.test.ts`) against DEV · `pnpm test:e2e`: Playwright + axe in `tests/e2e/`, builds and starts the app
 - `pnpm db:test`: database and cross-tenant tests in `tests/rls/`, against the hosted **DEV** project (no local Supabase, no Docker; mvp-plan A-16)
 - `pnpm db:types`: regenerate `lib/database.types.ts` from the linked project
 - `supabase migration new <name>` then `supabase db push` to apply to DEV before running `pnpm db:test`

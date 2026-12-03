@@ -37,6 +37,8 @@ describe("boundary lint", () => {
     ["modules/b/domain/imports-lib.ts", "domain/ imports only lib/money and lib/dates"],
     ["modules/b/domain/imports-data.ts", "domain/ imports only domain/ code"],
     ["modules/b/components/imports-admin.ts", "The secret-key client is for jobs, webhooks"],
+    ["modules/b/jobs/imports-resend.ts", "never Resend directly (EM-01)"],
+    ["modules/b/components/imports-resend.ts", "never Resend directly (EM-01)"],
   ])("rejects %s", (file, message) => {
     const messages = messagesFor(file)
     expect(messages).toHaveLength(1)
