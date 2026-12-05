@@ -1,4 +1,5 @@
-// Public surface of the identity module. Other code imports only from here.
+// Browser-safe public surface of the identity module: domain rules, schemas and
+// types. Use cases are in server.ts. Other code imports only these two files.
 
 export {
   ONBOARDING_PATH,
@@ -9,3 +10,24 @@ export {
   type LandingMembership,
   type WorkspaceRole,
 } from "./domain/landing"
+
+export {
+  FULL_NAME_MAX,
+  TEAM_SIZE_BANDS,
+  WORKSPACE_KINDS,
+  WORKSPACE_NAME_MAX,
+  WORKSPACE_NAME_MIN,
+  defaultWorkspaceName,
+  hasTeamSize,
+  type TeamSizeBand,
+  type WorkspaceKind,
+} from "./domain/workspace-setup"
+
+export {
+  SETUP_MESSAGES,
+  setupFullName,
+  workspaceKindSchema,
+  workspaceSetupSchema,
+  type WorkspaceSetup,
+  type WorkspaceSetupInput,
+} from "./schemas"

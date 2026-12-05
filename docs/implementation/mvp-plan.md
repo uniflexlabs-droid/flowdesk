@@ -283,7 +283,8 @@ flowdesk/                           no src/ directory; the @/* alias maps to the
 │  ├─ api/files/[id]/route.ts       authorised download → short-lived signed URL
 │  └─ layout.tsx · page.tsx · not-found.tsx · global-error.tsx · globals.css
 ├─ modules/<module>/
-│  ├─ index.ts                      public API: the only file other code may import
+│  ├─ index.ts                      public API, browser-safe: domain rules, schemas, types
+│  ├─ server.ts                     public API, server-only (`import "server-only"`): use cases
 │  ├─ domain/                       pure rules and types; imports nothing from Next.js or Supabase
 │  ├─ application/                  use cases, one file each (e.g. issue-invoice.ts)
 │  ├─ data/                         reads and writes through the Supabase client
@@ -344,14 +345,16 @@ flowdesk/                           no src/ directory; the @/* alias maps to the
 ### 2.4 Layers and dependency rules
 
 ```
-app/ (routes)  ──►  modules/<x>/index.ts  ──►  application/  ──►  domain/
-                                           └─►  data/  ──►  lib/server.ts
+app/ (routes)  ──►  modules/<x>/index.ts   ──►  domain/, schemas.ts
+               └─►  modules/<x>/server.ts  ──►  application/  ──►  domain/
+                                                              └─►  data/  ──►  lib/server.ts
 ```
 
 | Allowed | Forbidden |
 |---|---|
-| Routes import a module's `index.ts` and `components/` | Routes calling Supabase directly |
-| A module imports another module's `index.ts` | Importing another module's internal files |
+| Routes import a module's `index.ts`, `server.ts` and `components/` | Routes calling Supabase directly |
+| A module imports another module's `index.ts` or `server.ts` | Importing another module's internal files |
+| `index.ts` exports browser-safe code only (`domain/`, `schemas.ts`, types), so Client Components can import it | `index.ts` exporting `application/`, `data/`, `jobs/` or `actions` (lint) |
 | `application/` calls `domain/` and `data/` | Business rules in components, actions or SQL triggers that duplicate a domain rule |
 | `domain/` imports only other `domain/` code and `lib/money`, `lib/dates` | `domain/` importing Next.js, React or Supabase |
 | `lib/` imports nothing from `modules/` | Circular module dependencies |
@@ -1342,6 +1345,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 **Prompts.** a) sign-up, check email, auth route handlers · b) workspace setup and resume.
 
 *As built (U07a, `docs/specs/U07a-sign-up-auth-routes.md`): sign-up asks for the method only; nothing is created from user metadata, and anyone without a membership lands on `/onboarding`. Turnstile is built behind `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and off until the beta gate (founder, 2026-12-05). Auth rate limits are in `lib/auth/rate-limits.ts`. `account_created` is sent server-side with the user ID only (`track()` takes `userId` without a workspace); the method is saved as `signup_method` in user metadata at sign-up, because a new link sign-up confirms through the same `signup` email as a password one. `signup_started` waits for a browser analytics client. DEV has no custom SMTP, so end-to-end tests make new accounts with `generateLink` and submit a new address on the page only with `E2E_AUTH_EMAIL=true`.*
+
+*As built (U07b, `docs/specs/U07b-workspace-setup.md`): `/onboarding` asks Your name, type (no default), workspace name and Business-only team size, and calls `createWorkspace` in `modules/identity/server.ts`, which sends `workspace_created` only when it made the workspace. Workspace names are 2–60 in the schema, `create_workspace` and a `not valid` table check (migration `u07_workspace_name_60`); older rows keep up to 80. Time zone stays the `Asia/Kolkata` default, not the browser's (deviation from PG-01 SU-AS-01; editable in U12). Landing stays `/dashboard` until U09. Modules gained `server.ts` (decision 2026-12-05).*
 
 ---
 

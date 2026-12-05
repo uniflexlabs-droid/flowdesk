@@ -15,8 +15,9 @@ type Options<T extends string> =
   | readonly [SegmentedOption<T>, SegmentedOption<T>]
   | readonly [SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>]
   | readonly [SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>]
+  | readonly [SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>, SegmentedOption<T>]
 
-const columns = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" } as const
+const columns = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" } as const
 
 export function SegmentedControl<T extends string>({
   value,
@@ -24,21 +25,30 @@ export function SegmentedControl<T extends string>({
   options,
   label,
   disabled,
+  invalid,
+  describedBy,
   className,
 }: {
-  value: T
+  /** null: nothing chosen yet (a required choice with no default). */
+  value: T | null
   onChange: (value: T) => void
-  /** Two to four options. */
+  /** Two to five options. */
   options: Options<T>
   /** Accessible name for the group. */
   label: string
   disabled?: boolean
+  /** Marks the group invalid for assistive tech; pair with `describedBy`. */
+  invalid?: boolean
+  /** ID of the hint or error under the group. */
+  describedBy?: string
   className?: string
 }) {
   return (
     <RadioGroup
       data-slot="segmented-control"
       aria-label={label}
+      aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
       value={value}
       onValueChange={(next) => onChange(next as T)}
       disabled={disabled}
@@ -52,7 +62,7 @@ export function SegmentedControl<T extends string>({
         <Radio.Root
           key={option.value}
           value={option.value}
-          className="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-1.5 py-2.5 text-sm leading-5 font-semibold text-muted-foreground transition-colors duration-350 ease-flow select-none hover:text-ink data-checked:bg-ink data-checked:text-primary-foreground data-disabled:cursor-not-allowed pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0"
+          className="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-1.5 py-2.5 text-sm leading-5 font-semibold text-muted-foreground transition-colors duration-350 ease-flow select-none hover:not-data-checked:text-ink data-checked:bg-ink data-checked:text-primary-foreground data-disabled:cursor-not-allowed pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0"
         >
           {option.icon}
           {option.label}

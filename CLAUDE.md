@@ -33,7 +33,7 @@ pnpm (`pnpm@12`, Node `>=26`).
 No `src/`; `@/*` maps to the repo root. Full tree: mvp-plan §2.3.
 
 - `app/` routes only. `app/auth/*` sign-in and sign-up, `app/onboarding/` workspace setup, `app/w/[handle]/(studio)/…` and `/portal/…` the app (from U09), `app/(dev)/styleguide/` the gallery
-- `modules/<module>/` `index.ts` (the only import other code may use) · `domain/` pure rules · `application/` one use case per file · `data/` Supabase reads and writes · `schemas.ts` · `actions.ts` (thin) · `components/` · `jobs/`
+- `modules/<module>/` `index.ts` (browser-safe public API: rules, schemas, types) · `server.ts` (server-only public API: use cases) · `domain/` pure rules · `application/` one use case per file · `data/` Supabase reads and writes · `schemas.ts` · `actions.ts` (thin) · `components/` · `jobs/`
 - `components/ui/` restyled shadcn primitives · `components/flowdesk/` shared composites
 - `lib/` `client.ts` / `server.ts` Supabase clients (a new server client per request, never module-level), `middleware.ts` (`updateSession`, called by `proxy.ts`: no code between `createServerClient` and `getClaims()`, return `supabaseResponse` as-is), `auth/`, `database.types.ts`, and later `admin.ts`, `money.ts`, `dates.ts`, `env.ts` …
 - `supabase/migrations/` schema history · `tests/rls/` database tests · `tests/e2e/` Playwright (from U01)
@@ -45,7 +45,7 @@ No `src/`; `@/*` maps to the repo root. Full tree: mvp-plan §2.3.
 2. Query with the user-scoped client (`lib/server.ts`, `lib/client.ts`). The secret-key client (`lib/admin.ts`, `server-only`) only in Inngest jobs, webhooks, test fixtures and the trusted flows a unit names (mvp-plan §2.6), and every query on it sets `workspace_id` (except the rate limiter, `lib/rate-limit.ts`, whose `rate_limits` table has none).
 3. Money in integer paise (`bigint`, `_paise`), rates in basis points (`_bp`), quantities in thousandths (`_milli`). No floats for money.
 4. Business rules live in `domain/`, once. Tax, totals, balances and invoice status are computed on the server, never taken from the browser. Never store invoice status or overdue state.
-5. Import another module only through its `index.ts`.
+5. Import another module only through its `index.ts` or `server.ts`. `index.ts` stays browser-safe; use cases go in `server.ts`.
 6. Never edit a migration that has reached `main` (a hook blocks it). Schema changes only through CLI migrations, never in the dashboard.
 7. Never report a test as passing that didn't run.
 8. Never read `.env` files or print secrets.

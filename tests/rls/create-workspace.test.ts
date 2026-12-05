@@ -89,7 +89,7 @@ describe("create_workspace", () => {
 
   it.each([
     ["a name that is too short", { p_name: " x ", p_kind: "business" }],
-    ["a name that is too long", { p_name: "n".repeat(81), p_kind: "business" }],
+    ["a name over 60 characters (U07b)", { p_name: "n".repeat(61), p_kind: "business" }],
     ["a team size on a Freelancer workspace", { p_name: "Solo", p_kind: "freelancer", p_team_size_band: "2-5" }],
     ["a team size outside the list", { p_name: "Team", p_kind: "business", p_team_size_band: "3-7" }],
     ["a blank name for the person", { p_name: "Team", p_kind: "business", p_full_name: "   " }],
@@ -100,6 +100,22 @@ describe("create_workspace", () => {
     expect(data).toBeNull()
     expect(error?.code).toBe("22023")
     expect(await ownedBy(user.userId)).toEqual([])
+  })
+
+  it("accepts a name of exactly 60 characters, after trimming (U07b)", async () => {
+    const user = await createTestUser("sixty")
+    const name = `${runId}${"n".repeat(60 - runId.length)}`
+    const { data, error } = await user.client.rpc("create_workspace", { p_name: `  ${name}  `, p_kind: "business" })
+    expect(error).toBeNull()
+    expect((await workspace(data as string)).name).toBe(name)
+  })
+
+  it("holds every new or renamed workspace to 60 characters in the table too (U07b)", async () => {
+    const user = await createTestUser("rename")
+    const id = await createTestWorkspace(user)
+    const { error } = await adminClient().from("workspaces").update({ name: "n".repeat(61) }).eq("id", id)
+    expect(error?.code).toBe("23514")
+    expect((await workspace(id)).name).not.toHaveLength(61)
   })
 
   it("refuses anonymous callers", async () => {
@@ -159,7 +175,7 @@ describe("handles (ID-02, U06-AC-02)", () => {
   })
 
   it("keeps long names to 40 characters", async () => {
-    const handle = await handleFor("long-name", `${"Long ".repeat(12)}${runId}`)
+    const handle = await handleFor("long-name", `${"Long ".repeat(9)}${runId}`)
     expect(handle.length).toBeLessThanOrEqual(40)
     expect(handle).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
   })

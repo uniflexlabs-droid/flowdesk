@@ -1,3 +1,3 @@
-import { x } from "../b"
+import { rate } from "../b"
 
-export const y = x
+export const y = rate
