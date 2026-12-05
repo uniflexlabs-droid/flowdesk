@@ -149,7 +149,7 @@ describe("direct writes", () => {
   it("cannot insert into workspaces", async () => {
     const { error } = await a.client
       .from("workspaces")
-      .insert({ name: "Direct insert", kind: "business", created_by: a.userId })
+      .insert({ name: "Direct insert", kind: "business", handle: "direct-insert-a", created_by: a.userId })
     expect(error?.code).toBe(PERMISSION_DENIED)
   })
 

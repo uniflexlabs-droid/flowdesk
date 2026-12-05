@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 
@@ -65,11 +65,21 @@ export function anonymousClient(): TestClient {
 export const runId = `${Date.now().toString(36)}${randomUUID().slice(0, 6)}`
 
 const created = { users: [] as string[], workspaces: [] as string[] }
+const labelUses = new Map<string, number>()
 
-/** A confirmed user, signed in with the publishable key, like the app. */
-export async function createTestUser(label: string): Promise<TestUser> {
+export type TestAccount = Omit<TestUser, "client">
+
+/**
+ * A confirmed user that is never signed in. Use it when a test only needs the
+ * user ID (memberships made with the secret key, constraint checks): DEV
+ * limits sign-ins per IP, so only actors that query get a session.
+ */
+export async function createTestAccount(label: string): Promise<TestAccount & { password: string }> {
   if (!/^[a-z][a-z0-9-]*$/.test(label)) throw new Error(`Test user label "${label}" must be lower-case`)
-  const email = `rls+${runId}-${label}@example.com`
+  // A label used again in the same file gets -2, -3 … so emails stay unique.
+  const uses = (labelUses.get(label) ?? 0) + 1
+  labelUses.set(label, uses)
+  const email = `rls+${runId}-${label}${uses > 1 ? `-${uses}` : ""}@example.com`
   // Random, plus one of each character class so any DEV password policy accepts it.
   const password = `${randomBytes(24).toString("base64url")}aA1!`
 
@@ -78,32 +88,112 @@ export async function createTestUser(label: string): Promise<TestUser> {
     throw new Error(`Could not create test user ${label}: ${made.error?.code ?? "no user returned"}`)
   }
   created.users.push(made.data.user.id)
+  return { label, email, userId: made.data.user.id, password }
+}
 
+/**
+ * Password sign-in that waits out Supabase Auth's per-IP limiter. Besides the
+ * per-5-minute limit, Auth smooths sign-ins to about limit/300 per second with
+ * a burst of ~10 (measured on DEV, 2026-12-05), and db:test starts every file
+ * at once. A 429 is retried with exponential backoff and jitter (refused tries
+ * count against the limit too, so they must stay sparse); any other error returns.
+ */
+export async function signInWithRetry(client: TestClient, credentials: { email: string; password: string }) {
+  for (let attempt = 1; ; attempt++) {
+    const result = await client.auth.signInWithPassword(credentials)
+    if (result.error?.status !== 429 || attempt >= 8) return result
+    const backoff = Math.min(8_000, 1_000 * 2 ** (attempt - 1))
+    await new Promise((resolve) => setTimeout(resolve, backoff / 2 + Math.random() * backoff))
+  }
+}
+
+/** A confirmed user, signed in with the publishable key, like the app. */
+export async function createTestUser(label: string): Promise<TestUser> {
+  const { password, ...account } = await createTestAccount(label)
   const client = anonymousClient()
-  const signedIn = await client.auth.signInWithPassword({ email, password })
+  const signedIn = await signInWithRetry(client, { email: account.email, password })
   if (signedIn.error || !signedIn.data.user) {
     throw new Error(`Test user ${label} could not sign in: ${signedIn.error?.code ?? "no user returned"}`)
   }
-  return { label, email, userId: made.data.user.id, client }
+  return { ...account, client }
 }
 
-/** A workspace owned by `owner`, made through create_workspace as that user. */
+/**
+ * The workspace owned by `owner`, made through create_workspace as that user.
+ * One owned workspace per account (SU-BR-08): a second call returns the same one.
+ */
 export async function createTestWorkspace(owner: TestUser, kind: "business" | "freelancer" = "business") {
   const { data, error } = await owner.client.rpc("create_workspace", {
     p_name: `RLS ${runId} ${owner.label}`,
     p_kind: kind,
   })
   if (error) throw new Error(`create_workspace failed for ${owner.label}: ${error.code} ${error.message}`)
-  created.workspaces.push(data)
+  if (!created.workspaces.includes(data)) created.workspaces.push(data)
   return data
 }
 
-/** Adds `user` to the workspace with `role`. Invitations arrive in U06; this is setup only. */
-export async function addMember(workspaceId: string, user: TestUser, role: Role): Promise<void> {
+/**
+ * Adds `user` to the workspace with `role`. Setup only: real members join through
+ * accept_invitation. A client membership needs a client ID; until clients exist
+ * (U13) a random one stands in.
+ */
+export async function addMember(
+  workspaceId: string,
+  user: TestAccount,
+  role: Role,
+  { clientId, jobTitle }: { clientId?: string; jobTitle?: string } = {},
+): Promise<void> {
   const { error } = await adminClient()
     .from("workspace_members")
-    .insert({ workspace_id: workspaceId, user_id: user.userId, role })
+    .insert({
+      workspace_id: workspaceId,
+      user_id: user.userId,
+      role,
+      client_id: role === "client" ? (clientId ?? randomUUID()) : null,
+      job_title: jobTitle ?? null,
+    })
   if (error) throw new Error(`Could not add ${user.label} as ${role}: ${error.code} ${error.message}`)
+}
+
+export type InvitationInput = {
+  kind: "member" | "client"
+  email: string
+  role: Role
+  clientId?: string
+  jobTitle?: string
+  invitedBy?: string
+  expiresAt?: Date
+  status?: "pending" | "accepted" | "cancelled"
+}
+
+/**
+ * An invitation, inserted with the secret key (the invite use cases arrive in
+ * U11 and U14). Returns the row ID and the raw token; only its SHA-256 is stored.
+ */
+export async function createTestInvitation(
+  workspaceId: string,
+  input: InvitationInput,
+): Promise<{ id: string; token: string }> {
+  const token = randomBytes(32).toString("base64url")
+  const { data, error } = await adminClient()
+    .from("invitations")
+    .insert({
+      workspace_id: workspaceId,
+      kind: input.kind,
+      email: input.email,
+      role: input.role,
+      client_id: input.kind === "client" ? (input.clientId ?? randomUUID()) : null,
+      job_title: input.jobTitle ?? null,
+      invited_by: input.invitedBy ?? null,
+      token_hash: createHash("sha256").update(token).digest("hex"),
+      status: input.status ?? "pending",
+      accepted_at: input.status === "accepted" ? new Date().toISOString() : null,
+      ...(input.expiresAt ? { expires_at: input.expiresAt.toISOString() } : {}),
+    })
+    .select("id")
+    .single()
+  if (error) throw new Error(`Could not create the invitation: ${error.code} ${error.message}`)
+  return { id: data.id, token }
 }
 
 /** Deletes this run's workspaces (their rows cascade) and then its users. */
@@ -115,6 +205,12 @@ export async function cleanup(): Promise<void> {
     const { error } = await admin.from("workspaces").delete().in("id", created.workspaces)
     if (error) problems.push(`workspaces: ${error.code}`)
     else created.workspaces.length = 0
+  }
+  // Workspaces a test made by calling create_workspace itself: their creator
+  // can't be deleted while they exist (created_by restricts).
+  if (created.users.length > 0) {
+    const { error } = await admin.from("workspaces").delete().in("created_by", created.users)
+    if (error) problems.push(`workspaces by run users: ${error.code}`)
   }
   for (const id of created.users.splice(0)) {
     const { error } = await admin.auth.admin.deleteUser(id)

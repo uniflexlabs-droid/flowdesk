@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { expect } from "vitest"
 
@@ -8,6 +10,7 @@ import {
   anonymousClient,
   createTestUser,
   createTestWorkspace,
+  signInWithRetry,
   type TestUser,
 } from "../fixtures/factories"
 
@@ -64,7 +67,7 @@ export type SignedInUser = { client: TestClient; userId: string }
 export async function signInTestUser(which: "A" | "B"): Promise<SignedInUser> {
   const { users } = readEnv()
   const client = newClient()
-  const { data, error } = await client.auth.signInWithPassword(users[which])
+  const { data, error } = await signInWithRetry(client, users[which])
   if (error || !data.user) {
     // Never print the credentials; the error code is enough to debug.
     throw new Error(`Test user ${which} could not sign in: ${error?.code ?? "no user returned"}`)
@@ -100,7 +103,7 @@ export async function ensureOwnedWorkspace(user: SignedInUser, name: string): Pr
 // Actors for the §5.3 matrix (U04). Fresh users per test file, made by
 // tests/fixtures/factories.ts; call cleanup() from that file in afterAll.
 // Later units add their actors here: member on and off a project (U17),
-// client A and client B (U13).
+// client B (U13).
 // ---------------------------------------------------------------------------
 
 export type Actors = {
@@ -113,10 +116,13 @@ export type Actors = {
   owner: TestUser
   admin: TestUser
   member: TestUser
+  /** A client-role member of the workspace, linked to `clientId`. Client B arrives in U13. */
+  client: TestUser
+  clientId: string
 }
 
-export type ActorName = "anon" | "outsider" | "owner" | "admin" | "member"
-export const ACTOR_NAMES: readonly ActorName[] = ["anon", "outsider", "owner", "admin", "member"]
+export type ActorName = "anon" | "outsider" | "owner" | "admin" | "member" | "client"
+export const ACTOR_NAMES: readonly ActorName[] = ["anon", "outsider", "owner", "admin", "member", "client"]
 
 export function clientOf(actors: Actors, name: ActorName): TestClient {
   return name === "anon" ? actors.anon : actors[name].client
@@ -126,20 +132,27 @@ export async function actors(): Promise<Actors> {
   // allSettled, so every user that was created is registered for cleanup()
   // before a failure is thrown.
   const settled = await Promise.allSettled(
-    (["owner", "admin", "member", "outsider"] as const).map((label) => createTestUser(label)),
+    (["owner", "admin", "member", "client", "outsider"] as const).map((label) => createTestUser(label)),
   )
   const failed = settled.find((result) => result.status === "rejected")
   if (failed) throw failed.reason
-  const [owner, admin, member, outsider] = settled.map((result) => (result as PromiseFulfilledResult<TestUser>).value)
-  if (!owner || !admin || !member || !outsider) throw new Error("Could not create the test actors")
+  const [owner, admin, member, client, outsider] = settled.map(
+    (result) => (result as PromiseFulfilledResult<TestUser>).value,
+  )
+  if (!owner || !admin || !member || !client || !outsider) throw new Error("Could not create the test actors")
 
   const [workspaceId, otherWorkspaceId] = await Promise.all([
     createTestWorkspace(owner),
     createTestWorkspace(outsider),
   ])
-  await Promise.all([addMember(workspaceId, admin, "admin"), addMember(workspaceId, member, "member")])
+  const clientId = randomUUID()
+  await Promise.all([
+    addMember(workspaceId, admin, "admin"),
+    addMember(workspaceId, member, "member"),
+    addMember(workspaceId, client, "client", { clientId }),
+  ])
 
-  return { workspaceId, otherWorkspaceId, anon: anonymousClient(), outsider, owner, admin, member }
+  return { workspaceId, otherWorkspaceId, anon: anonymousClient(), outsider, owner, admin, member, client, clientId }
 }
 
 // Untyped view of a client so one helper works for every table. Tests still

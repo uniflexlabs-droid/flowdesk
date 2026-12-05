@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { addMember, adminClient, cleanup, createTestUser, createTestWorkspace, forgetWorkspace } from "../fixtures/factories"
+import { adminClient, cleanup, createTestUser, createTestWorkspace, forgetWorkspace } from "../fixtures/factories"
 import { ACTOR_NAMES, actors, clientOf, expectRead, expectWriteDenied, type Actors } from "./helpers"
 
 // ---------------------------------------------------------------------------
@@ -17,7 +17,7 @@ import { ACTOR_NAMES, actors, clientOf, expectRead, expectWriteDenied, type Acto
 //      "denied"; and for each write either the allowed change or
 //      expectWriteDenied, followed by an admin-client check that nothing moved.
 //   4. Add the actors your unit introduces (member on/off the project from
-//      U17, client A and client B from U13) to helpers.ts and to the table.
+//      U17, client B from U13) to helpers.ts and to the table.
 //   5. Test trusted functions for allowed roles, refused roles, bad input and
 //      running twice.
 // ---------------------------------------------------------------------------
@@ -164,9 +164,7 @@ describe("write_audit (staff only, actor is always the caller)", () => {
   })
 
   it("refuses a client-role member of the workspace", async () => {
-    const client = await createTestUser("client")
-    await addMember(a.workspaceId, client, "client")
-    const { data, error } = await client.client.rpc("write_audit", {
+    const { data, error } = await a.client.client.rpc("write_audit", {
       p_workspace_id: a.workspaceId,
       p_action: "task_completed",
       p_entity_type: "task",
@@ -231,8 +229,10 @@ describe("write_audit_system (secret key only, no actor)", () => {
 
 describe("audit_log rows go with their workspace", () => {
   it("deleting the workspace removes its entries", async () => {
-    const workspaceId = await createTestWorkspace(a.owner)
-    const written = await a.owner.client.rpc("write_audit", {
+    // A fresh owner: create_workspace returns an account's one owned workspace (SU-BR-08).
+    const owner = await createTestUser("solo")
+    const workspaceId = await createTestWorkspace(owner)
+    const written = await owner.client.rpc("write_audit", {
       p_workspace_id: workspaceId,
       p_action: "workspace_checked",
       p_entity_type: "workspace",
