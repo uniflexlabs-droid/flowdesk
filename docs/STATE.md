@@ -56,4 +56,4 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-2026-12-05, local, branch `u07a-sign-up`: typecheck, lint (clean), `pnpm test` (38 files, 472), `pnpm test:int` (5 files, 20), `pnpm db:test` (12 files, 243, against DEV) and `pnpm test:e2e` (32, desktop and 360 px, including `pnpm build`) all passed. Not run: Google sign-up (manual; provider off), the `E2E_AUTH_EMAIL=true` path (no custom SMTP on DEV). Not run on CI yet.
+2026-12-05, local, branch `u07a-sign-up`: typecheck, lint (clean), `pnpm test` (38 files, 472), `pnpm test:int` (5 files, 20), `pnpm db:test` (12 files, 243, against DEV) and `pnpm test:e2e` (32, desktop and 360 px, including `pnpm build`) all passed. Not run: Google sign-up (manual; provider off), the `E2E_AUTH_EMAIL=true` path (no custom SMTP on DEV). CI green on PR #12 (after passing the DEV secret key to the end-to-end step).
