@@ -50,3 +50,12 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm test:int && pnpm db:test
 (no screens; `pnpm test:e2e` not needed)
 
 **Report back:** files changed · migration added · test results (passed / failed / not run) · deviations from the plan · follow-ups.
+
+**As built (2026-12-05):**
+- Migration `20261203164300_u06_identity_data.sql`, on DEV. Comparisons on `citext` inside the functions name `operator(extensions.=)`: with `search_path = ''`, a bare `=` would fall back to case-sensitive text equality.
+- A trigger (`private.workspaces_handle_guard`) also refuses reserved handles and other workspaces' past handles on every write, the secret key included.
+- `private.shares_workspace_with` is replaced by `private.can_see_profile`.
+- Fixtures: `createTestAccount` (no sign-in), `createTestInvitation`, `addMember` options, a `client` actor; cleanup also deletes workspaces a test made through `create_workspace` itself.
+- Test harness, not in the draft: DEV's Auth limits sign-ins per IP (about 3 a second, burst ~10, measured), so `db:test` runs its files one at a time, sign-ins retry a 429 with backoff, and the `db` timeouts are 60 s / 90 s. DEV's 5-minute limit was raised to 1000 by the founder.
+- Fixes to earlier tests: the U04 template's cascade test now uses a fresh owner (a second `create_workspace` returns the owner's existing workspace), and `identity.test.ts`'s direct insert sets a handle.
+- Results: typecheck, lint, `pnpm test` (432), `pnpm test:int` (5), `pnpm db:test` (243), `pnpm build` passed. Unconfirmed-email refusal in `accept_invitation` is not covered by a test (DEV refuses password sign-in before confirmation).
