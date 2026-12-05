@@ -74,21 +74,21 @@ export const code = z
 /** Raw `next` value; always pass it through safeNext() before redirecting. */
 export const next = z.string().max(2048).optional()
 
+/** Cloudflare Turnstile token, present only when Turnstile is on. */
+export const captchaToken = z.string().max(4096).optional()
+
 // --- Form schemas ----------------------------------------------------------
 
 export const signInSchema = z.object({ email, password: currentPassword, next })
 
-export const signUpSchema = z.object({
-  kind: workspaceKind,
-  fullName,
-  email,
-  password: newPassword,
-  workspaceName,
-  next,
-})
+/** Sign-up asks for the method only; name and workspace come on /onboarding (PG-01 §5). */
+export const signUpSchema = z.object({ email, password: newPassword, next, captchaToken })
 
 /** Magic link request and forgot password. */
 export const emailOnlySchema = z.object({ email, next })
+
+/** "Email me a sign-in link"; only the sign-up page may create an account. */
+export const emailLinkSchema = emailOnlySchema.extend({ createUser: z.boolean().optional(), captchaToken })
 
 export const verifyCodeSchema = z.object({ email, code, next })
 
@@ -111,6 +111,7 @@ export const resendSchema = z.object({ email, reason: resendReason, next })
 export type SignInInput = z.input<typeof signInSchema>
 export type SignInOutput = z.output<typeof signInSchema>
 export type SignUpInput = z.input<typeof signUpSchema>
+export type SignUpOutput = z.output<typeof signUpSchema>
 export type EmailOnlyInput = z.input<typeof emailOnlySchema>
 export type VerifyCodeInput = z.input<typeof verifyCodeSchema>
 export type UpdatePasswordInput = z.input<typeof updatePasswordSchema>

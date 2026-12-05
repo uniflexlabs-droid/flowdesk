@@ -17,12 +17,15 @@ import { logger } from "@/lib/logger"
 
 export type TrackValue = string | number | boolean | null | undefined
 
-export type TrackProps = {
-  workspaceId: string
-  /** Absent for events from jobs with no acting user. */
-  userId?: string
-  requestId?: string
-} & Record<string, TrackValue>
+/**
+ * Workspace events carry workspaceId (and userId when someone acted). Account
+ * events before any workspace exists, such as account_created, carry userId
+ * only and have no workspace group.
+ */
+export type TrackProps = (
+  | { workspaceId: string; userId?: string }
+  | { workspaceId?: undefined; userId: string }
+) & { requestId?: string } & Record<string, TrackValue>
 
 export type CaptureClient = Pick<PostHog, "captureImmediate" | "flush">
 
@@ -68,8 +71,12 @@ export function createTracker(options: { client: CaptureClient | null; strict: b
       await client.captureImmediate({
         distinctId: userId ?? `workspace:${workspaceId}`,
         event,
-        groups: { workspace: workspaceId },
-        properties: { ...rest, workspace_id: workspaceId, $process_person_profile: Boolean(userId) },
+        ...(workspaceId ? { groups: { workspace: workspaceId } } : {}),
+        properties: {
+          ...rest,
+          ...(workspaceId ? { workspace_id: workspaceId } : {}),
+          $process_person_profile: Boolean(userId),
+        },
       })
     } catch (error) {
       logger.warn("analytics_send_failed", {

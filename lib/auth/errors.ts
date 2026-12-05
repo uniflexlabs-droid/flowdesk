@@ -30,6 +30,8 @@ export const AUTH_COPY = {
   reauthRequired:
     "For your security, this change needs a fresh sign-in. Request a new reset link and try again.",
   offline: "You're offline. Check your connection and try again.",
+  captchaRequired: "Complete the security check, then try again.",
+  oauthSignUpFailed: "Google sign-in didn't complete. Try again or use email.",
   unknown: "Something went wrong on our side. Try again.",
 } as const
 
@@ -53,6 +55,8 @@ const BY_CODE: Record<string, MappedAuthError> = {
   session_not_found: { target: "form", message: AUTH_COPY.sessionEnded, tone: "info" },
   validation_failed: { target: "form", message: AUTH_COPY.validationFailed },
   signup_disabled: { target: "form", message: AUTH_COPY.signupDisabled },
+  // Turnstile token missing, used or expired (Supabase Auth CAPTCHA).
+  captcha_failed: { target: "form", message: AUTH_COPY.captchaRequired },
   // Password change blocked by the project's reauthentication / current-password rule.
   current_password_required: { target: "form", message: AUTH_COPY.reauthRequired },
   reauthentication_needed: { target: "form", message: AUTH_COPY.reauthRequired },

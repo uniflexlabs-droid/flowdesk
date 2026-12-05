@@ -2,11 +2,12 @@ import { expect, test } from "@playwright/test"
 
 // SegmentedControl keyboard path in a real browser (U02a): Tab reaches the
 // checked option, arrow keys move and select, focus stays on the group.
-test("the sign-up workspace-type switch works with arrow keys", async ({ page }) => {
-  await page.goto("/auth/sign-up")
-  const group = page.getByRole("radiogroup", { name: "What describes you" })
-  const business = group.getByRole("radio", { name: "I run a business" })
-  const freelancer = group.getByRole("radio", { name: "I'm a freelancer" })
+// Sign-up no longer has a type switch (U07a); the gallery's copy is used.
+test("the workspace-type switch works with arrow keys", async ({ page }) => {
+  await page.goto("/styleguide")
+  const group = page.getByRole("radiogroup", { name: "Workspace type" })
+  const business = group.getByRole("radio", { name: "Business" })
+  const freelancer = group.getByRole("radio", { name: "Freelancer" })
 
   await expect(business).toBeChecked()
   await business.focus()
