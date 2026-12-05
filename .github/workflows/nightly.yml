@@ -47,6 +47,11 @@ jobs:
       # Both Playwright projects (desktop and 360 px) run by default.
       - name: Full end-to-end suite
         run: pnpm test:e2e
+        # Sign-up specs make DEV users with the secret key (tests/e2e/helpers/auth-admin.ts),
+        # and the app server's auth rate limiter uses it too (lib/rate-limit.ts).
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_DEV_SECRET_KEY }}
+          TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
 
       - name: Upload Playwright report
         if: failure()
