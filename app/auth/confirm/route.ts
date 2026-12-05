@@ -5,6 +5,7 @@ import { trackAccountCreated } from "@/lib/auth/account-created"
 import { logAuthIssue } from "@/lib/auth/log"
 import { withNotice } from "@/lib/auth/notices"
 import { resolvePostAuthPath } from "@/lib/auth/post-auth"
+import { trackSignIn } from "@/lib/auth/signed-in"
 import { createClient } from "@/lib/server"
 
 // Email links (sign-up confirmation, magic link, password recovery, email
@@ -42,6 +43,8 @@ export async function GET(request: NextRequest) {
     if (error.code === "otp_expired") {
       // Supabase reports used and expired links the same way. A link that fails
       // while the browser already has a session was most likely used already.
+      // An expired reset link offers a new reset link (PG-02 §8).
+      if (type === "recovery") return to("/auth/error?reason=expired-reset")
       const { data } = await supabase.auth.getClaims()
       return to(`/auth/error?reason=${data?.claims ? "used" : "expired"}`)
     }
@@ -60,7 +63,7 @@ export async function GET(request: NextRequest) {
     }
     case "email":
     case "magiclink": {
-      await trackAccountCreated(supabase, "link")
+      await trackSignIn(supabase, "link")
       const path = await resolvePostAuthPath(supabase, next)
       return to(withNotice(path, "signed-in"))
     }

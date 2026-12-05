@@ -16,8 +16,10 @@ const { rateLimitKey } = await import("@/lib/rate-limit")
 const keys: string[] = []
 function subjects(ip: string | null = null) {
   const email = `u07a-${randomUUID()}@example.com`
-  keys.push(rateLimitKey(AUTH_LIMITS.send.email.name, email), rateLimitKey(AUTH_LIMITS.code.email.name, email))
-  if (ip) keys.push(rateLimitKey(AUTH_LIMITS.send.ip.name, ip), rateLimitKey(AUTH_LIMITS.code.ip.name, ip))
+  for (const limits of Object.values(AUTH_LIMITS)) {
+    keys.push(rateLimitKey(limits.email.name, email))
+    if (ip) keys.push(rateLimitKey(limits.ip.name, ip))
+  }
   return { email, ip }
 }
 
@@ -32,6 +34,13 @@ describe("hitAuthLimits", () => {
     const results: boolean[] = []
     for (let i = 0; i < 6; i++) results.push(await hitAuthLimits("send", who, "req-u07a-test"))
     expect(results).toEqual([true, true, true, true, true, false])
+  })
+
+  it("refuses the eleventh password sign-in for one address in the window (PG-02 §9)", async () => {
+    const who = subjects()
+    const results: boolean[] = []
+    for (let i = 0; i < 11; i++) results.push(await hitAuthLimits("signin", who, "req-u08a-test"))
+    expect(results).toEqual([...Array<boolean>(10).fill(true), false])
   })
 
   it("keeps code attempts separate from sends", async () => {

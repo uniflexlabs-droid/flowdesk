@@ -1,9 +1,8 @@
 # STATE
-
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U07b workspace setup and resume, on branch `u07b-workspace-setup`.
-**Next unit:** U08 sign-in, password reset and landing (finish the gap: `resolveLanding` in `post-auth.ts`, PG-02).
+**Current unit:** U08a sign-in and password reset, on branch `u08a-sign-in`.
+**Next unit:** U08b landing (`resolveLanding` in `post-auth.ts`, `set_last_workspace`), deep links, sign-out, "not part of any workspace" (PG-02 §4, §7). Decide Q-05 there.
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -17,8 +16,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U04 | Done | Merged in PR #8. Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
 | U05 | Done | Merged in PR #9. Inngest (`lib/jobs/`, `/api/inngest`, dev server in `pnpm dev`), `EmailSender` port with Resend and capture (`tests/.outbox/`) adapters, `email/send` job, `emails/` base layout, auth templates in `supabase/templates/`, daily `rate_limits` sweep (F-01). Templates go into Supabase (DEV too) with Resend SMTP at the beta gate: Supabase won't edit templates without custom SMTP (founder, 2026-12-03) |
 | U06 | Done | U06b merged in PR #11. U06a merged in PR #10: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b: `modules/identity` (`resolveLanding`, `workspaceLandingPath`), `lib/auth/guards.ts` (`requireUser`, `requireMember`, `requireClient`, `loadMembership`). `post-auth.ts` switches to `resolveLanding` in U08b |
-| U07 | Done (on branch) | U07a merged in PR #12. U07b built (`docs/specs/U07b-workspace-setup.md`): `/onboarding` with Your name, type (no default), 2–60 workspace name, Business-only team size; `createWorkspace` use case in `modules/identity/server.ts`, `workspace_created`. Migration `u07_workspace_name_60` on DEV. Not merged yet |
-| U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
+| U07 | Done | U07a merged in PR #12, U07b in PR #13: `/onboarding` with Your name, type (no default), 2–60 workspace name, Business-only team size; `createWorkspace` use case in `modules/identity/server.ts`, `workspace_created`. Migration `u07_workspace_name_60` on DEV |
+| U08 | Partly built | U08a built (`docs/specs/U08a-sign-in-reset.md`), not merged: one sign-in page (no role switch), PG-02 §8 copy, app limits on password sign-in (`signin`: 10/email, 30/IP per 15 min) and reset, `signed_in` (`lib/auth/signed-in.ts`), expired reset link → new reset link, Google failure → `/auth/login?error=oauth`. 30-day session inactivity (SI-AS-02) in `supabase/config.toml`, on hosted projects at the beta gate (paid plan; DEV keeps the default). U08b: landing, deep links, sign-out, no-workspace page |
 | U09–U47 | Not started | Placeholder `app/(app)/dashboard/` is replaced in U09 |
 
 ## Decisions since the plan
@@ -54,7 +53,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | SU-AS-02 | Terms of Service and Privacy Policy pages | — | Public sign-up |
 | Q-05 | Portal on `client.<site>`: one session shared across subdomains (cookie domain `.<site>`) or separate sessions? Also: host routing in `proxy.ts`, Supabase redirect URLs, two site URLs for email links, Vercel domains and previews. Plan puts the portal at `/w/[handle]/portal` on one domain | Separate sessions, decided in an ADR | U08–U09 (deferred from U05, founder 2026-12-03: U05 uses one site URL) |
 | Q-06 | `signup_started` (PG-01 §10) is a browser event; add `posthog-js` (new dependency) or send it from the server? | Decide with the first browser event; until then it isn't sent | Beta |
+| Q-07 | Supabase sees the app server's IP on every auth call from a server action, so its per-IP sign-in and sign-up limits count all users together (seen in U08a's tests). Pass the client IP, or raise the hosted limits? | Check Supabase's support for a forwarded client IP; else raise the limits and rely on the app's own per-IP limits | Beta |
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-2026-12-05, local, branch `u07a-sign-up`: typecheck, lint (clean), `pnpm test` (38 files, 472), `pnpm test:int` (5 files, 20), `pnpm db:test` (12 files, 243, against DEV) and `pnpm test:e2e` (32, desktop and 360 px, including `pnpm build`) all passed. Not run: Google sign-up (manual; provider off), the `E2E_AUTH_EMAIL=true` path (no custom SMTP on DEV). CI green on PR #12 (after passing the DEV secret key to the end-to-end step).
+2026-12-05, local, branch `u08a-sign-in`: typecheck, lint (clean), `pnpm test` (42 files, 507), `pnpm test:int` (6 files, 24), `pnpm db:test` (12 files, 245, against DEV) and `pnpm test:e2e` (54, desktop and 360 px, including `pnpm build`) all passed. Not run: Google sign-in and sign-up (manual; provider off), the `E2E_AUTH_EMAIL=true` path (no custom SMTP on DEV).

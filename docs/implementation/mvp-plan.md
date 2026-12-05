@@ -1093,6 +1093,7 @@ Before the first real studio uses FlowDesk:
 - [ ] Sentry and PostHog receiving events from production, with PII scrubbed. Sentry's project, DSN (in Vercel) and source-map upload are set up here, deferred from U01b (`STATE.md`, 2026-11-29).
 - [ ] Terms of Service and Privacy Policy pages live and linked from sign-up.
 - [ ] Turnstile on (deferred from U07a): Cloudflare site created, Supabase Auth CAPTCHA (Turnstile) on in staging and production with its secret, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set in Vercel. Before switching it on, every Supabase Auth call that CAPTCHA covers sends a token, not just sign-up and the sign-in link (password sign-in, forgot password, resend).
+- [ ] Sessions end after 30 days without use (PG-02 SI-AS-02, deferred from U08a): `inactivity_timeout = "720h"` from `supabase/config.toml` set on staging and production (a paid-plan setting on hosted Supabase). DEV keeps the default.
 - [ ] With custom SMTP on DEV or staging, run `pnpm test:e2e` once with `E2E_AUTH_EMAIL=true` so the sign-up page's own email sends are tested (deferred from U07a).
 - [ ] Beta studios are on a plan assigned by hand (U10); no payment collection yet.
 ---

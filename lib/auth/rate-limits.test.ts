@@ -21,4 +21,9 @@ describe("AUTH_LIMITS", () => {
     expect(AUTH_LIMITS.send.email).toMatchObject({ windowSeconds: 900, maxHits: 5 })
     expect(AUTH_LIMITS.code.email).toMatchObject({ windowSeconds: 900, maxHits: 10 })
   })
+
+  it("allows 10 password sign-ins per address and 30 per IP per 15 minutes (PG-02 §9)", () => {
+    expect(AUTH_LIMITS.signin.email).toMatchObject({ windowSeconds: 900, maxHits: 10 })
+    expect(AUTH_LIMITS.signin.ip).toMatchObject({ windowSeconds: 900, maxHits: 30 })
+  })
 })
