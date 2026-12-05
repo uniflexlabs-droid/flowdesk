@@ -84,12 +84,82 @@ export type Database = {
           },
         ]
       }
+      invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          client_id: string | null
+          contact_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          job_title: string | null
+          kind: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          sent_at: string
+          status: string
+          token_hash: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          client_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          job_title?: string | null
+          kind: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          sent_at?: string
+          status?: string
+          token_hash: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          client_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          job_title?: string | null
+          kind?: string
+          role?: Database["public"]["Enums"]["workspace_role"]
+          sent_at?: string
+          status?: string
+          token_hash?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
           created_at: string
           full_name: string | null
           id: string
+          last_workspace_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -98,6 +168,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          last_workspace_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -105,9 +176,18 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          last_workspace_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_last_workspace_id_fkey"
+            columns: ["last_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rate_limits: {
         Row: {
@@ -128,23 +208,62 @@ export type Database = {
         }
         Relationships: []
       }
-      workspace_members: {
+      workspace_handle_history: {
         Row: {
           created_at: string
-          role: Database["public"]["Enums"]["workspace_role"]
-          user_id: string
+          handle: string
+          id: string
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          role: Database["public"]["Enums"]["workspace_role"]
-          user_id: string
+          handle: string
+          id?: string
           workspace_id: string
         }
         Update: {
           created_at?: string
+          handle?: string
+          id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_handle_history_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_members: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          job_title: string | null
+          role: Database["public"]["Enums"]["workspace_role"]
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          job_title?: string | null
+          role: Database["public"]["Enums"]["workspace_role"]
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          job_title?: string | null
           role?: Database["public"]["Enums"]["workspace_role"]
+          updated_at?: string
           user_id?: string
           workspace_id?: string
         }
@@ -162,24 +281,45 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          currency: string
+          deleted_at: string | null
+          handle: string
           id: string
           kind: Database["public"]["Enums"]["workspace_kind"]
           name: string
+          purge_after: string | null
+          team_size_band: string | null
+          time_zone: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
+          currency?: string
+          deleted_at?: string | null
+          handle: string
           id?: string
           kind: Database["public"]["Enums"]["workspace_kind"]
           name: string
+          purge_after?: string | null
+          team_size_band?: string | null
+          time_zone?: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string
+          currency?: string
+          deleted_at?: string | null
+          handle?: string
           id?: string
           kind?: Database["public"]["Enums"]["workspace_kind"]
           name?: string
+          purge_after?: string | null
+          team_size_band?: string | null
+          time_zone?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -188,17 +328,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: {
+        Args: { p_token: string }
+        Returns: {
+          role: Database["public"]["Enums"]["workspace_role"]
+          workspace_id: string
+        }[]
+      }
       audit_log_guard_check: { Args: { p_id: string }; Returns: Json }
       create_workspace: {
         Args: {
+          p_full_name?: string
           p_kind: Database["public"]["Enums"]["workspace_kind"]
           p_name: string
+          p_team_size_band?: string
         }
         Returns: string
       }
       rate_limit_hit: {
         Args: { p_key: string; p_max_hits: number; p_window_seconds: number }
         Returns: boolean
+      }
+      set_last_workspace: {
+        Args: { p_workspace_id: string }
+        Returns: undefined
       }
       tables_without_rls: {
         Args: Record<PropertyKey, never>

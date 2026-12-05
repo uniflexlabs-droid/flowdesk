@@ -46,9 +46,13 @@ export default defineConfig({
           name: "db",
           environment: "node",
           include: ["tests/rls/**/*.test.ts"],
-          // Talks to the hosted DEV project (A-16).
-          testTimeout: 20_000,
-          hookTimeout: 30_000,
+          // Talks to the hosted DEV project (A-16). Files run one at a time:
+          // Auth smooths sign-ins per IP to a few per second, and every file
+          // signs in fresh actors, so parallel files starve each other.
+          // signInWithRetry absorbs what's left; the timeouts leave room for it.
+          fileParallelism: false,
+          testTimeout: 60_000,
+          hookTimeout: 90_000,
         },
       },
       {

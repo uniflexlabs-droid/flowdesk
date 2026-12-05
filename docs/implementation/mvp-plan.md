@@ -536,7 +536,7 @@ The exact columns are written in each unit's migration. This section sets the co
 |---|---|
 | Names | Tables `snake_case`, plural (`invoice_lines`). Columns `snake_case`. Foreign keys `<entity>_id` |
 | IDs | `id uuid primary key default gen_random_uuid()` |
-| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces) and `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) |
+| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces), `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) and `private.reserved_handles` (global seed list in schema `private`, unreachable through the API; U06) |
 | Same-tenant references | Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)`. A row can never point at another workspace's row |
 | Client column | Records a client can see carry `client_id` directly (projects, quotations, contracts, scopes, invoices, credit notes, files, threads), set once and checked against the parent. This keeps client policies simple and fast |
 | Timestamps | `created_at timestamptz not null default now()`, `updated_at` maintained by a shared trigger, `created_by uuid` |
@@ -1304,7 +1304,9 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - U06-AC-02 A reserved or taken handle is never assigned.
 - U06-AC-03 `resolveLanding` returns the right destination for every row of PG-02 §4.
 
-**Tests.** Database: §5.3 matrix for each table; both trusted functions with allowed and refused callers, expired and reused tokens, wrong email. Unit: `resolveLanding`, handle generation.
+**Tests.** Database: §5.3 matrix for each table; both trusted functions with allowed and refused callers, expired and reused tokens, wrong email; handle generation (it runs only inside `create_workspace`, so it is tested there, not as a TypeScript unit). Unit: `resolveLanding`.
+
+*As built (U06a, `docs/specs/U06a-identity-data.md`): `reserved_handles` lives in schema `private` (third recorded exception to the tenant column, founder 2026-12-03). `create_workspace`'s two new arguments default to null so existing callers work until U07. A trigger refuses reserved handles and other workspaces' past handles on every write. Invitations are made by a test fixture until U11 and U14.*
 
 **Prompts.** a) tables, policies, trusted functions, database tests · b) `lib/auth/guards.ts`, landing rules, unit tests.
 
