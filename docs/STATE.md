@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U06a identity data, committed on branch `u06a-identity-data`, PR open.
-**Next unit:** U06b guards and landing rules (`lib/auth/guards.ts`, `resolveLanding`).
+**Current unit:** U06b guards and landing rules, on branch `u06b-guards-landing`.
+**Next unit:** U07 sign-up and workspace setup (close the PG-01 gaps below).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -16,7 +16,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U03 | Done | U03a merged in PR #6, U03b in PR #7: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
 | U04 | Done | Merged in PR #8. Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
 | U05 | Done | Merged in PR #9. Inngest (`lib/jobs/`, `/api/inngest`, dev server in `pnpm dev`), `EmailSender` port with Resend and capture (`tests/.outbox/`) adapters, `email/send` job, `emails/` base layout, auth templates in `supabase/templates/`, daily `rate_limits` sweep (F-01). Templates go into Supabase (DEV too) with Resend SMTP at the beta gate: Supabase won't edit templates without custom SMTP (founder, 2026-12-03) |
-| U06 | Partly built | U06a committed, PR open: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b (guards, landing) next |
+| U06 | Done | U06a merged in PR #10: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b: `modules/identity` (`resolveLanding`, `workspaceLandingPath`), `lib/auth/guards.ts` (`requireUser`, `requireMember`, `requireClient`, `loadMembership`). `post-auth.ts` switches to `resolveLanding` in U08b |
 | U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
 | U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
 | U09–U47 | Not started | Placeholder `app/(app)/dashboard/` is replaced in U09 |
@@ -42,7 +42,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-12-02 | `cross-spawn` pinned to `^7.1.2` by override (GHSA-ghv9-86vm-4v8m, critical; dev tooling via the shadcn CLI) so CI's audit passes. Outside U04's scope, shipped in its PR | `pnpm-workspace.yaml` |
 | 2026-12-03 | Q-05 deferred to U08–U09; U05 uses one site URL. Resend SMTP for auth email and the templates on staging/production move to the beta gate (no such projects yet). Emails use literal colours from `emails/theme.ts` (DESIGN.md "Email" exception). `proxy.ts` skips `/api/inngest`. `inngest-cli` runs through `pnpm dlx` (pinned), not as a dependency: its `tar`/`adm-zip` failed the audit and can't be overridden | mvp-plan U05, §6.3, DESIGN.md |
 | 2026-12-03 | `reserved_handles` lives in schema `private` with no `workspace_id`: third recorded exception to hard rule 1 (global seed list, outside the API) | CLAUDE.md rule 1, mvp-plan §3.1, U06 |
-| 2026-12-04 | DEV's Auth limit on sign-ins and sign-ups raised (founder, DEV dashboard) so `pnpm db:test` can sign in its fresh test users; staging and production keep Supabase's defaults. Fixtures also make sign-in-free accounts (`createTestAccount`) where a test needs only an ID | `tests/fixtures/factories.ts` |
+| 2026-12-05 | DEV (`flowdesk-dev`) Auth limit on sign-ups and sign-ins is 1000 per 5 min (founder); staging and production keep Supabase's defaults. Auth also smooths sign-ins per IP to about 3 a second (burst ~10), so `db:test` files run one at a time (`fileParallelism: false`, timeouts 60 s / 90 s), sign-ins retry a 429 with exponential backoff (`signInWithRetry`), and tests that need only an ID use sign-in-free accounts (`createTestAccount`) | `vitest.config.mts`, `tests/fixtures/factories.ts` |
 | 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
@@ -59,4 +59,4 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-2026-12-05, local, branch `u06a-identity-data`: typecheck, lint (clean), `pnpm test` (34 files, 432), `pnpm test:int` (2 files, 5) and `pnpm db:test` (12 files, 243, against DEV, files run one at a time) all passed. `pnpm test:e2e` not run (no screens). `pnpm build` not run this time. Not tested: `accept_invitation` refusing an unconfirmed email (DEV refuses sign-in before confirmation); the check is in the function. Not run on CI yet.
+2026-12-05, local, branch `u06b-guards-landing`: typecheck, lint (clean), `pnpm test` (35 files, 459), `pnpm test:int` (3 files, 14) and `pnpm db:test` (12 files, 243, against DEV) all passed. `pnpm test:e2e` and `pnpm build` not run (no screens). Not run on CI yet.

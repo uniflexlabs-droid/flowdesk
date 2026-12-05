@@ -1306,7 +1306,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Tests.** Database: §5.3 matrix for each table; both trusted functions with allowed and refused callers, expired and reused tokens, wrong email; handle generation (it runs only inside `create_workspace`, so it is tested there, not as a TypeScript unit). Unit: `resolveLanding`.
 
-*As built (U06a, `docs/specs/U06a-identity-data.md`): `reserved_handles` lives in schema `private` (third recorded exception to the tenant column, founder 2026-12-03). `create_workspace`'s two new arguments default to null so existing callers work until U07. A trigger refuses reserved handles and other workspaces' past handles on every write. Invitations are made by a test fixture until U11 and U14.*
+*As built (U06a, `docs/specs/U06a-identity-data.md`): `reserved_handles` lives in schema `private` (third recorded exception to the tenant column, founder 2026-12-03). `create_workspace`'s two new arguments default to null so existing callers work until U07. A trigger refuses reserved handles and other workspaces' past handles on every write. Invitations are made by a test fixture until U11 and U14. As built (U06b, `docs/specs/U06b-guards-landing.md`): `resolveLanding` and `workspaceLandingPath` live in `modules/identity/domain/landing.ts` and take a `next` already passed through `safeNext` (domain code can't import `lib/auth`). `lib/auth/post-auth.ts` is not switched yet: the `/w/[handle]` routes arrive in U09, so U08b wires `resolveLanding` in. An old handle redirects to `/w/<new-handle>` (lib can't import modules), whose root page sends each role on (U09); the guard's lookup is `loadMembership(supabase, userId, handle)`.*
 
 **Prompts.** a) tables, policies, trusted functions, database tests · b) `lib/auth/guards.ts`, landing rules, unit tests.
 
@@ -1362,7 +1362,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Analytics.** `signed_in` (method).
 
-**Prompts.** a) sign-in and reset · b) landing, deep links, sign-out, no-workspace page.
+**Prompts.** a) sign-in and reset · b) landing, deep links, sign-out, no-workspace page. U08b switches `lib/auth/post-auth.ts` to `resolveLanding` (U06b), calls `set_last_workspace`, and shows the `no-access` notice ("You don't have access to that page") with an info tone.
 
 ---
 
@@ -1388,7 +1388,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Tests.** End-to-end: U09-AC-01–04; mobile navigation at 360 px; axe on the dashboard.
 
-**Prompts.** a) layout, navigation config, switcher, 404 and error pages · b) first-run dashboard and checklist registry.
+**Prompts.** a) layout, navigation config, switcher, 404 and error pages · b) first-run dashboard and checklist registry. Prompt a also adds `app/w/[handle]/page.tsx`, which redirects each role to `workspaceLandingPath` (the guards send old handles there, U06b).
 
 ---
 
