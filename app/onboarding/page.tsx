@@ -5,20 +5,21 @@ import { connection } from "next/server"
 
 import { AuthCard } from "@/app/auth/_components/auth-card"
 import { AuthShell } from "@/app/auth/_components/auth-shell"
-import { workspaceKind, workspaceName } from "@/lib/auth/schemas"
 import { createClient } from "@/lib/server"
+import { setupFullName } from "@/modules/identity"
 
 import { WorkspaceForm } from "./_components/workspace-form"
 
 export const metadata: Metadata = { title: "Set up your workspace" }
 
-// For signed-in people without a workspace (Google or magic-link sign-ups).
+// Step 3 of sign-up (PG-01 §5): every signed-in account without a workspace
+// lands here, and comes back here until setup is done (SU-BR-07).
 export default function OnboardingPage() {
   return (
     <AuthShell>
       <AuthCard
         title="Set up your workspace"
-        description="One last step. Tell us what you run and we'll get your workspace ready."
+        description="One last step. Tell us who you are and what you run."
       >
         <Suspense fallback={<div className="min-h-[260px]" />}>
           <Onboarding />
@@ -44,16 +45,11 @@ async function Onboarding() {
     .limit(1)
   if (membership.data && membership.data.length > 0) redirect("/dashboard")
 
-  // Prefill from sign-up metadata, or the name Google provides.
+  // Your name: the profile's, else the name Google gives (full_name or name).
+  const profile = await supabase.from("profiles").select("full_name").eq("id", claims.sub).maybeSingle()
   const metadata = (claims.user_metadata ?? {}) as Record<string, unknown>
-  const kind = workspaceKind.safeParse(metadata.kind)
-  const savedName = workspaceName.safeParse(metadata.workspace_name)
-  const personName = workspaceName.safeParse(metadata.full_name ?? metadata.name)
+  const candidates = [profile.data?.full_name, metadata.full_name, metadata.name]
+  const prefill = candidates.map((value) => setupFullName.safeParse(value)).find((result) => result.success)
 
-  return (
-    <WorkspaceForm
-      defaultKind={kind.success ? kind.data : "business"}
-      defaultName={savedName.success ? savedName.data : personName.success ? personName.data : ""}
-    />
-  )
+  return <WorkspaceForm defaultFullName={prefill?.success ? prefill.data : ""} />
 }

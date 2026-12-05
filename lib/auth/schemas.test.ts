@@ -5,12 +5,9 @@ import {
   code,
   email,
   fieldErrorsFrom,
-  fullName,
   newPassword,
   signUpSchema,
   updatePasswordSchema,
-  workspaceKind,
-  workspaceName,
 } from "./schemas"
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -44,25 +41,6 @@ describe("newPassword", () => {
     [`a1${"x".repeat(71)}`, MESSAGES.passwordTooLong],
   ])("rejects %j", (value, message) => {
     expect(firstMessage(newPassword.safeParse(value))).toBe(message)
-  })
-})
-
-describe("names and kind", () => {
-  it("trims the full name and enforces 2 to 80 characters", () => {
-    expect(fullName.parse("  Ira Mehta ")).toBe("Ira Mehta")
-    expect(firstMessage(fullName.safeParse(" "))).toBe(MESSAGES.nameRequired)
-    expect(firstMessage(fullName.safeParse("I"))).toBe(MESSAGES.nameLength)
-    expect(fullName.safeParse("x".repeat(81)).success).toBe(false)
-  })
-  it("enforces 2 to 80 characters for the workspace", () => {
-    expect(workspaceName.parse(" Meraki Studio ")).toBe("Meraki Studio")
-    expect(workspaceName.safeParse("M").success).toBe(false)
-    expect(workspaceName.safeParse("x".repeat(81)).success).toBe(false)
-  })
-  it("allows only business or freelancer", () => {
-    expect(workspaceKind.safeParse("business").success).toBe(true)
-    expect(workspaceKind.safeParse("freelancer").success).toBe(true)
-    expect(firstMessage(workspaceKind.safeParse("client"))).toBe(MESSAGES.kindRequired)
   })
 })
 

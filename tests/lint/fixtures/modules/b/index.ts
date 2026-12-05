@@ -1,1 +1,1 @@
-export { x } from "./data/x"
+export { rate } from "./domain/rate"

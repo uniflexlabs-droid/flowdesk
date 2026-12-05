@@ -30,8 +30,9 @@ function messagesFor(file: string): string[] {
 
 describe("boundary lint", () => {
   it.each([
-    ["modules/a/imports-internal.ts", "Import another module only through its index.ts"],
-    ["app/imports-module-internal.ts", "Routes import a module's index.ts or components/ only"],
+    ["modules/a/imports-internal.ts", "Import another module only through its index.ts or server.ts"],
+    ["app/imports-module-internal.ts", "Routes import a module's index.ts, server.ts or components/ only"],
+    ["modules/c/index.ts", "index.ts exports only browser-safe code"],
     ["lib/imports-module.ts", "lib/ never imports from modules/"],
     ["modules/b/domain/imports-react.ts", "domain/ never imports Next.js, React or Supabase"],
     ["modules/b/domain/imports-lib.ts", "domain/ imports only lib/money and lib/dates"],
@@ -47,8 +48,11 @@ describe("boundary lint", () => {
 
   it.each([
     "modules/a/imports-index.ts",
+    "modules/a/imports-server.ts",
     "modules/b/index.ts",
+    "modules/b/server.ts",
     "app/imports-module-components.ts",
+    "app/imports-module-server.ts",
     "modules/b/domain/imports-allowed.ts",
     "modules/b/jobs/imports-admin.ts",
   ])("allows %s", (file) => {

@@ -11,11 +11,6 @@ export const MESSAGES = {
   passwordWeak: "Use at least 8 characters with a letter and a number",
   passwordTooLong: "Use 72 characters or fewer",
   passwordsDiffer: "Passwords don't match",
-  nameRequired: "Enter your name",
-  nameLength: "Use 2 to 80 characters",
-  workspaceRequired: "Enter a name for your workspace",
-  workspaceLength: "Use 2 to 80 characters",
-  kindRequired: "Choose business or freelancer",
   codeInvalid: "Enter the 6-digit code from the email",
 } as const
 
@@ -46,25 +41,6 @@ export const newPassword = z
   .max(72, { error: MESSAGES.passwordTooLong })
   .regex(/\p{L}/u, { error: MESSAGES.passwordWeak })
   .regex(/\p{N}/u, { error: MESSAGES.passwordWeak })
-
-export const fullName = z
-  .string({ error: MESSAGES.nameRequired })
-  .trim()
-  .min(1, { error: MESSAGES.nameRequired })
-  .min(2, { error: MESSAGES.nameLength })
-  .max(80, { error: MESSAGES.nameLength })
-
-export const workspaceName = z
-  .string({ error: MESSAGES.workspaceRequired })
-  .trim()
-  .min(1, { error: MESSAGES.workspaceRequired })
-  .min(2, { error: MESSAGES.workspaceLength })
-  .max(80, { error: MESSAGES.workspaceLength })
-
-export const workspaceKind = z.enum(["business", "freelancer"], {
-  error: MESSAGES.kindRequired,
-})
-export type WorkspaceKind = z.infer<typeof workspaceKind>
 
 export const code = z
   .string({ error: MESSAGES.codeInvalid })
@@ -102,8 +78,6 @@ export const updatePasswordSchema = z
     path: ["confirmPassword"],
   })
 
-export const workspaceSchema = z.object({ kind: workspaceKind, workspaceName })
-
 export const resendReason = z.enum(["signup", "link", "reset"])
 export type ResendReason = z.infer<typeof resendReason>
 export const resendSchema = z.object({ email, reason: resendReason, next })
@@ -115,7 +89,6 @@ export type SignUpOutput = z.output<typeof signUpSchema>
 export type EmailOnlyInput = z.input<typeof emailOnlySchema>
 export type VerifyCodeInput = z.input<typeof verifyCodeSchema>
 export type UpdatePasswordInput = z.input<typeof updatePasswordSchema>
-export type WorkspaceInput = z.input<typeof workspaceSchema>
 
 /** Flattens Zod issues into { field: firstMessage } for ActionResult.fieldErrors. */
 export function fieldErrorsFrom(error: z.ZodError): Record<string, string> {

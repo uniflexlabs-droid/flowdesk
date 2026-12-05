@@ -25,18 +25,18 @@ const boundaryRules = {
           {
             disallow: {
               from: { element: { type: "module" } },
-              to: { element: { type: "module", fileInternalPath: "!index.ts" } },
+              to: { element: { type: "module", fileInternalPath: "!{index.ts,server.ts}" } },
               // Imports within one module have relationship "internal"; between modules it is null.
               dependency: { relationship: { to: null } },
             },
-            message: "Import another module only through its index.ts.",
+            message: "Import another module only through its index.ts or server.ts.",
           },
           {
             disallow: {
               from: { element: { type: "app" } },
-              to: { element: { type: "module", fileInternalPath: "!(index.ts|components/**)" } },
+              to: { element: { type: "module", fileInternalPath: "!{index.ts,server.ts,components/**}" } },
             },
-            message: "Routes import a module's index.ts or components/ only.",
+            message: "Routes import a module's index.ts, server.ts or components/ only.",
           },
           {
             disallow: {
@@ -95,6 +95,27 @@ const domainRules = {
   },
 };
 
+// A module's index.ts is safe to import from the browser: domain rules, schemas
+// and types only. Use cases, data access and jobs go through server.ts, which
+// starts with import "server-only" (mvp-plan §2.4, decision 2026-12-05).
+const moduleIndexRules = {
+  files: ["**/modules/*/index.ts"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [resendImport],
+        patterns: [
+          {
+            regex: "^\\./(application|data|jobs|actions|server)(/|$)",
+            message: "index.ts exports only browser-safe code; export use cases from server.ts.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
 // The secret-key client bypasses RLS (mvp-plan §2.6): never in UI code.
 // Jobs, webhooks, test setup and named trusted flows import it directly.
 const adminClientRules = {
@@ -121,6 +142,7 @@ const eslintConfig = defineConfig([
   boundaryRules,
   resendRules,
   domainRules,
+  moduleIndexRules,
   adminClientRules,
   globalIgnores([
     ".next/**",

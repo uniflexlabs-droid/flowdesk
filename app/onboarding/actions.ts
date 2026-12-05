@@ -4,49 +4,43 @@ import { redirect } from "next/navigation"
 
 import { fromZod, type ActionResult } from "@/lib/auth/action-result"
 import { AUTH_COPY } from "@/lib/auth/errors"
-import { logAuthIssue } from "@/lib/auth/log"
 import { withNotice } from "@/lib/auth/notices"
-import { workspaceSchema } from "@/lib/auth/schemas"
+import { getRequestId } from "@/lib/request-id.server"
 import { createClient } from "@/lib/server"
+import { workspaceSetupSchema } from "@/modules/identity"
+import { createWorkspace } from "@/modules/identity/server"
 
 /**
- * Creates the caller's workspace. Session first, then Zod, then the RPC, which
- * creates the workspace and the owner membership as auth.uid() in one
- * transaction. The browser never sends a user id, role or workspace id.
+ * Workspace setup (PG-01 §5 step 3). Session first, then Zod, then one use
+ * case. The user comes from the verified session; the browser never sends a
+ * user ID, role or workspace ID, and unknown keys are dropped (SU-AC-10).
  */
-export async function createWorkspace(input: unknown): Promise<ActionResult> {
+export async function setUpWorkspace(input: unknown): Promise<ActionResult> {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   if (!data?.claims) {
     return { ok: false, formError: AUTH_COPY.sessionEnded, formTone: "info" }
   }
 
-  const parsed = workspaceSchema.safeParse(input)
+  const parsed = workspaceSetupSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
 
-  // A second submit (another tab) should not create a second workspace.
-  const existing = await supabase
-    .from("workspace_members")
-    .select("workspace_id")
-    .eq("user_id", data.claims.sub)
-    .limit(1)
-  if (existing.error) {
-    logAuthIssue("onboarding:membership", existing.error)
-    return { ok: false, formError: AUTH_COPY.unknown }
-  }
-  if (existing.data.length > 0) redirect("/dashboard")
-
-  const { error } = await supabase.rpc("create_workspace", {
-    p_name: parsed.data.workspaceName,
-    p_kind: parsed.data.kind,
-  })
-  if (error) {
-    logAuthIssue("onboarding:create_workspace", error)
-    if (error.code === "22023") {
-      return { ok: false, fieldErrors: { workspaceName: "Use 2 to 80 characters" } }
+  const result = await createWorkspace(
+    { supabase, userId: data.claims.sub, requestId: await getRequestId() },
+    parsed.data,
+  )
+  if (!result.ok) {
+    const { code, message, fieldErrors } = result.error
+    if (code === "UNAUTHENTICATED") return { ok: false, formError: AUTH_COPY.sessionEnded, formTone: "info" }
+    if (fieldErrors) {
+      const first = Object.fromEntries(
+        Object.entries(fieldErrors).flatMap(([field, messages]) => (messages[0] ? [[field, messages[0]]] : [])),
+      )
+      return { ok: false, fieldErrors: first }
     }
-    return { ok: false, formError: AUTH_COPY.unknown }
+    return { ok: false, formError: message }
   }
 
-  redirect(withNotice("/dashboard", "workspace-ready"))
+  // A repeat lands on the same dashboard, without the "ready" notice twice.
+  redirect(result.data.created ? withNotice("/dashboard", "workspace-ready") : "/dashboard")
 }

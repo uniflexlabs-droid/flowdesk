@@ -112,6 +112,7 @@ const clients = ["Acme Studio", "Bluebird Foods", "Chai Point Cafe", "Deccan Pri
 export function Primitives() {
   const [view, setView] = useState<"list" | "board" | "calendar">("list")
   const [kind, setKind] = useState<"business" | "freelancer">("business")
+  const [teamSize, setTeamSize] = useState<"2-5" | "6-10" | "11-20" | "21-50" | "50+" | null>(null)
   const [portal, setPortal] = useState(true)
 
   return (
@@ -341,6 +342,21 @@ export function Primitives() {
               { value: "list", label: "List", icon: <LayoutListIcon strokeWidth={1.8} /> },
               { value: "board", label: "Board" },
               { value: "calendar", label: "Calendar" },
+            ]}
+          />
+        </Row>
+        <Row label="Segmented, 5, none chosen">
+          <SegmentedControl
+            label="Team size"
+            value={teamSize}
+            onChange={setTeamSize}
+            className="w-full max-w-md"
+            options={[
+              { value: "2-5", label: "2–5" },
+              { value: "6-10", label: "6–10" },
+              { value: "11-20", label: "11–20" },
+              { value: "21-50", label: "21–50" },
+              { value: "50+", label: "50+" },
             ]}
           />
         </Row>

@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U07a sign-up, check email and auth route handlers, on branch `u07a-sign-up`.
-**Next unit:** U07b workspace setup and resume (`/onboarding`: name, 60-character workspace name, team size, `workspace_created`).
+**Current unit:** U07b workspace setup and resume, on branch `u07b-workspace-setup`.
+**Next unit:** U08 sign-in, password reset and landing (finish the gap: `resolveLanding` in `post-auth.ts`, PG-02).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -17,7 +17,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U04 | Done | Merged in PR #8. Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
 | U05 | Done | Merged in PR #9. Inngest (`lib/jobs/`, `/api/inngest`, dev server in `pnpm dev`), `EmailSender` port with Resend and capture (`tests/.outbox/`) adapters, `email/send` job, `emails/` base layout, auth templates in `supabase/templates/`, daily `rate_limits` sweep (F-01). Templates go into Supabase (DEV too) with Resend SMTP at the beta gate: Supabase won't edit templates without custom SMTP (founder, 2026-12-03) |
 | U06 | Done | U06b merged in PR #11. U06a merged in PR #10: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b: `modules/identity` (`resolveLanding`, `workspaceLandingPath`), `lib/auth/guards.ts` (`requireUser`, `requireMember`, `requireClient`, `loadMembership`). `post-auth.ts` switches to `resolveLanding` in U08b |
-| U07 | Partly built | U07a built (`docs/specs/U07a-sign-up-auth-routes.md`): method-only sign-up, everyone without a workspace → `/onboarding`, auth rate limits, Turnstile behind a flag, `account_created`. Left for U07b: `/onboarding` has no name field or team size, name limit 80 not 60 |
+| U07 | Done (on branch) | U07a merged in PR #12. U07b built (`docs/specs/U07b-workspace-setup.md`): `/onboarding` with Your name, type (no default), 2–60 workspace name, Business-only team size; `createWorkspace` use case in `modules/identity/server.ts`, `workspace_created`. Migration `u07_workspace_name_60` on DEV. Not merged yet |
 | U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
 | U09–U47 | Not started | Placeholder `app/(app)/dashboard/` is replaced in U09 |
 
@@ -39,6 +39,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | 2026-12-03 | `reserved_handles` lives in schema `private` with no `workspace_id`: third recorded exception to hard rule 1 (global seed list, outside the API) | CLAUDE.md rule 1, mvp-plan §3.1, U06 |
 | 2026-12-05 | DEV (`flowdesk-dev`) Auth limit on sign-ups and sign-ins is 1000 per 5 min (founder); staging and production keep Supabase's defaults. Auth also smooths sign-ins per IP to about 3 a second (burst ~10), so `db:test` files run one at a time (`fileParallelism: false`, timeouts 60 s / 90 s), sign-ins retry a 429 with exponential backoff (`signInWithRetry`), and tests that need only an ID use sign-in-free accounts (`createTestAccount`) | `vitest.config.mts`, `tests/fixtures/factories.ts` |
 | 2026-12-05 | U07a: Turnstile behind `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (script tag, no package), off until the beta gate. DEV has no custom SMTP, so e2e makes new accounts with `generateLink`; the page's own send runs only with `E2E_AUTH_EMAIL=true`. `track()` takes `userId` without a workspace; `signup_method` in user metadata is for analytics only | `docs/specs/U07a-sign-up-auth-routes.md`, mvp-plan §6.3 |
+| 2026-12-05 | U07b: modules export browser-safe code (domain, schemas, types) from `index.ts` and use cases from `server.ts` (`server-only`); lint enforces it. Workspace names 2–60 (schema, `create_workspace`, `not valid` table check; old rows keep up to 80). Workspace time zone stays `Asia/Kolkata`, not the browser's (deviation from SU-AS-01; editable in U12). Landing stays `/dashboard` until U09 | mvp-plan §2.3–§2.4, U07, CLAUDE.md rule 5, `docs/specs/U07b-workspace-setup.md` |
 | 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
