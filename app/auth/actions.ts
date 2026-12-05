@@ -1,15 +1,16 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import { z } from "zod"
-
 import { fromMapped, fromZod, type ActionResult } from "@/lib/auth/action-result"
+import { trackAccountCreated } from "@/lib/auth/account-created"
 import { AUTH_COPY, mapAuthError } from "@/lib/auth/errors"
 import { logAuthIssue } from "@/lib/auth/log"
 import { withNotice } from "@/lib/auth/notices"
 import { resolvePostAuthPath } from "@/lib/auth/post-auth"
+import { allowAuthRequest, type AuthLimitKind } from "@/lib/auth/rate-limits"
 import { safeNext } from "@/lib/auth/redirect"
 import {
+  emailLinkSchema,
   emailOnlySchema,
   resendSchema,
   signInSchema,
@@ -23,13 +24,24 @@ import { createClient } from "@/lib/server"
 // Auth server actions. Every input is re-parsed with the shared Zod schemas.
 // Expected failures come back as ActionResult; actions redirect only on success.
 // Pre-session actions (sign in, sign up, OTP, reset, resend) have no session to
-// check. updatePassword and signOut check the session first. No service-role key.
+// check. updatePassword and signOut check the session first. No service-role key
+// here; the rate limiter (lib/rate-limit.ts) is the one named trusted flow.
 
 /** Codes that are safe to show on flows that must not reveal whether an account exists. */
 const NON_REVEALING = new Set(["over_email_send_rate_limit", "over_request_rate_limit", "validation_failed"])
 
 function isNonRevealing(error: { code?: string; status?: number }) {
   return (error.code !== undefined && NON_REVEALING.has(error.code)) || error.status === 429
+}
+
+const RATE_LIMITED: ActionResult = { ok: false, formError: AUTH_COPY.emailRateLimit }
+const CODE_LIMITED: ActionResult = { ok: false, formError: AUTH_COPY.tooManyAttempts }
+
+/** Rate limit check for pre-session requests (PG-01 §9). Logs the hit, never the email. */
+async function limited(kind: AuthLimitKind, action: string, email: string): Promise<boolean> {
+  if (await allowAuthRequest(kind, email)) return false
+  logAuthIssue(`${action}:rate-limited`, { code: "app_rate_limited" }, email)
+  return true
 }
 
 function confirmUrl(next?: string) {
@@ -63,16 +75,16 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
 export async function signUp(input: unknown): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
-  const { email, password, fullName, workspaceName, kind, next } = parsed.data
+  const { email, password, next, captchaToken } = parsed.data
+  if (await limited("send", "signUp", email)) return RATE_LIMITED
 
+  // Name and workspace are asked on /onboarding (PG-01 §5). The only metadata
+  // is the method, for account_created (lib/auth/account-created.ts).
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
-      emailRedirectTo: confirmUrl(next),
-      data: { full_name: fullName, kind, workspace_name: workspaceName },
-    },
+    options: { emailRedirectTo: confirmUrl(next), captchaToken, data: { signup_method: "password" } },
   })
 
   if (error) {
@@ -91,20 +103,25 @@ export async function signUp(input: unknown): Promise<ActionResult> {
   redirect(checkEmailPath(email, "signup", next))
 }
 
-const emailLinkSchema = emailOnlySchema.extend({ createUser: z.boolean().optional() })
-
 /** "Email me a sign-in link": one email with both a magic link and a 6-digit code. */
 export async function requestEmailLink(input: unknown): Promise<ActionResult> {
   const parsed = emailLinkSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
-  const { email, next, createUser } = parsed.data
+  const { email, next, createUser, captchaToken } = parsed.data
+  if (await limited("send", "emailLink", email)) return RATE_LIMITED
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithOtp({
     email,
     // Only the sign-up page may create an account this way (public sign-up is
     // open to businesses and freelancers anyway); login never does.
-    options: { shouldCreateUser: createUser === true, emailRedirectTo: confirmUrl(next) },
+    options: {
+      shouldCreateUser: createUser === true,
+      emailRedirectTo: confirmUrl(next),
+      captchaToken,
+      // Applied only when this request creates the account.
+      ...(createUser === true ? { data: { signup_method: "link" } } : {}),
+    },
   })
 
   if (error) {
@@ -121,6 +138,7 @@ export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
   const parsed = verifyCodeSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
   const { email, code, next } = parsed.data
+  if (await limited("code", "verifyCode", email)) return CODE_LIMITED
 
   const supabase = await createClient()
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
@@ -134,6 +152,7 @@ export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
     return fromMapped(mapped)
   }
 
+  await trackAccountCreated(supabase, "link")
   const path = await resolvePostAuthPath(supabase, next)
   redirect(withNotice(path, "signed-in"))
 }
@@ -182,6 +201,7 @@ export async function resendEmail(input: unknown): Promise<ActionResult> {
   const parsed = resendSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
   const { email, reason, next } = parsed.data
+  if (await limited("send", `resend:${reason}`, email)) return RATE_LIMITED
 
   const supabase = await createClient()
   const { error } =

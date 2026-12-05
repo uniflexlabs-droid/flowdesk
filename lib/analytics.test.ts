@@ -76,6 +76,16 @@ describe("createTracker", () => {
     )
   })
 
+  it("sends account events with the user only, no workspace group", async () => {
+    const client = fakeClient()
+    await createTracker({ client, strict: true }).track("account_created", { userId: "user-1", method: "password" })
+    expect(client.captureImmediate).toHaveBeenCalledWith({
+      distinctId: "user-1",
+      event: "account_created",
+      properties: { method: "password", $process_person_profile: true },
+    })
+  })
+
   it("is a no-op without a client (no POSTHOG_KEY)", async () => {
     await expect(createTracker({ client: null, strict: true }).track("invoice_issued", IDS)).resolves.toBeUndefined()
   })

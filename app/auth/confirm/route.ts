@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { trackAccountCreated } from "@/lib/auth/account-created"
 import { logAuthIssue } from "@/lib/auth/log"
 import { withNotice } from "@/lib/auth/notices"
 import { resolvePostAuthPath } from "@/lib/auth/post-auth"
@@ -53,11 +54,13 @@ export async function GET(request: NextRequest) {
     case "email_change":
       return to(withNotice("/dashboard", "email-changed"))
     case "signup": {
+      await trackAccountCreated(supabase, "password")
       const path = await resolvePostAuthPath(supabase, next)
       return to(withNotice(path, "email-confirmed"))
     }
     case "email":
     case "magiclink": {
+      await trackAccountCreated(supabase, "link")
       const path = await resolvePostAuthPath(supabase, next)
       return to(withNotice(path, "signed-in"))
     }

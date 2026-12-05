@@ -2,8 +2,8 @@
 
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U06b guards and landing rules, on branch `u06b-guards-landing`.
-**Next unit:** U07 sign-up and workspace setup (close the PG-01 gaps below).
+**Current unit:** U07a sign-up, check email and auth route handlers, on branch `u07a-sign-up`.
+**Next unit:** U07b workspace setup and resume (`/onboarding`: name, 60-character workspace name, team size, `workspace_created`).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -16,8 +16,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U03 | Done | U03a merged in PR #6, U03b in PR #7: `lib/{errors,result,request-id,logger,money,dates,validators,analytics,admin}.ts`, request IDs in `proxy.ts`. U03b: Calendar restyled, `MoneyDisplay`, `MoneyInput`, `DateDisplay`, `DatePicker` in `components/flowdesk/`; `lib/dates.ts` off `TZDate` (prerender fix) |
 | U04 | Done | Merged in PR #8. Migrations `u04_database_foundations` and `u04_audit_log_guard_check` on DEV: extensions, `audit_log` + `write_audit`/`write_audit_system`, `rate_limits` + `rate_limit_hit`, `tables_without_rls`, `audit_log_guard_check`. `lib/rate-limit.ts`, `tests/fixtures/factories.ts`, actor helpers, `_template.test.ts`. `assert_entity` moved to U16. DEV has Supabase's `ensure_rls` event trigger; the `tables_without_rls` guard stays, as other projects may lack it |
 | U05 | Done | Merged in PR #9. Inngest (`lib/jobs/`, `/api/inngest`, dev server in `pnpm dev`), `EmailSender` port with Resend and capture (`tests/.outbox/`) adapters, `email/send` job, `emails/` base layout, auth templates in `supabase/templates/`, daily `rate_limits` sweep (F-01). Templates go into Supabase (DEV too) with Resend SMTP at the beta gate: Supabase won't edit templates without custom SMTP (founder, 2026-12-03) |
-| U06 | Done | U06a merged in PR #10: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b: `modules/identity` (`resolveLanding`, `workspaceLandingPath`), `lib/auth/guards.ts` (`requireUser`, `requireMember`, `requireClient`, `loadMembership`). `post-auth.ts` switches to `resolveLanding` in U08b |
-| U07 | Partly built | Sign-up, check email, verify, onboarding. Gaps vs PG-01: fields asked at sign-up instead of `/onboarding`, no team size, name limit 80 not 60, no Turnstile |
+| U06 | Done | U06b merged in PR #11. U06a merged in PR #10: migration `u06_identity_data` on DEV (role helpers, handles + `private.reserved_handles` + `workspace_handle_history`, membership `client_id`/`job_title`, one Owner per workspace and per account, `invitations`, idempotent `create_workspace(name, kind, team_size_band, full_name)`, `accept_invitation`, `set_last_workspace`, tighter client visibility), §5.3 tests with a `client` actor. U06b: `modules/identity` (`resolveLanding`, `workspaceLandingPath`), `lib/auth/guards.ts` (`requireUser`, `requireMember`, `requireClient`, `loadMembership`). `post-auth.ts` switches to `resolveLanding` in U08b |
+| U07 | Partly built | U07a built (`docs/specs/U07a-sign-up-auth-routes.md`): method-only sign-up, everyone without a workspace → `/onboarding`, auth rate limits, Turnstile behind a flag, `account_created`. Left for U07b: `/onboarding` has no name field or team size, name limit 80 not 60 |
 | U08 | Partly built | Login, forgot and update password, `next` handling, sign-out |
 | U09–U47 | Not started | Placeholder `app/(app)/dashboard/` is replaced in U09 |
 
@@ -25,24 +25,20 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 
 | Date | Decision | Where |
 |---|---|---|
-| 2026-11-29 | Repo layout: no `src/`; routes and paths as they exist | mvp-plan header, §2.3 |
-| 2026-11-29 | Keep `workspace_members` and `kind` | ADR-0007 |
-| 2026-11-29 | No local Supabase or Docker; tests against hosted DEV; no pgTAP | ADR-0008, A-16 |
-| 2026-11-29 | Final design is `docs/design/flowdesk-workspace-prototype.html` | mvp-plan §4.1 |
-| 2026-11-29 | Sentry account, DSN and source maps deferred to the beta gate. The U01a code stays in and is off without a DSN; later units call Sentry as planned and tests stub it | mvp-plan §6.3 beta gate, U01 |
-| 2026-11-29 | Supabase staging project deferred. U01b builds CI and Vercel only; previews point at DEV; U01 stays Partly built until staging exists | `docs/specs/U01b-ci-vercel-staging.md` |
+| 2026-11-29 | Repo layout: no `src/`; routes and paths as they exist. Keep `workspace_members` and `kind` (ADR-0007) | mvp-plan header, §2.3 |
+| 2026-11-29 | No local Supabase or Docker; tests against hosted DEV; no pgTAP (ADR-0008). Final design is `docs/design/flowdesk-workspace-prototype.html` | A-16, mvp-plan §4.1 |
+| 2026-11-29 | Sentry account, DSN and source maps deferred to the beta gate. The U01a code stays in and is off without a DSN; later units call Sentry as planned and tests stub it. Supabase staging project deferred. U01b builds CI and Vercel only; previews point at DEV; U01 stays Partly built until staging exists | mvp-plan §6.3 beta gate, U01, `docs/specs/U01b-ci-vercel-staging.md` |
 | 2026-11-29 | App and company names live in `lib/brand.ts` (`APP_NAME`, `COMPANY_NAME`, `COMPANY_WORDMARK`); UI, page titles (root layout title template) and later emails read them. Pages set short titles only | `lib/brand.ts`, `app/layout.tsx` |
-| 2026-11-29 | `main` protected: PRs only, `ci` check required and branch up to date, applies to admins, no force-push or deletion, no review approval required (solo founder) (Q-03) | GitHub branch settings |
-| 2026-11-29 | `/styleguide` is public and 404s in production unless `STYLEGUIDE_ENABLED=true` (set only by Playwright's web server) | `lib/styleguide.ts`, DESIGN.md 1.6 |
+| 2026-11-29 | `main` protected: PRs only, `ci` check required and branch up to date, applies to admins, no force-push or deletion, no review approval required (solo founder) (Q-03). `/styleguide` is public and 404s in production unless `STYLEGUIDE_ENABLED=true` (set only by Playwright's web server) | GitHub branch settings, `lib/styleguide.ts`, DESIGN.md 1.6 |
 | 2026-11-30 | Money rounds half away from zero (12.5 → 13, −12.5 → −13), so a credit note is exactly the negative of its invoice. CA to confirm (A-13) | `lib/money.ts`, mvp-plan §2.15, ADR-0004 |
-| 2026-11-30 | `tsconfig` target ES2017 → ES2020 for BigInt literals (type-check only; Next compiles with SWC) | `tsconfig.json` |
-| 2026-11-30 | `@date-fns/tz` removed: its `TZDate` reads the clock on construction, which Next's prerender rejects. Time zones go through `Intl.DateTimeFormat` in `lib/dates.ts` | `lib/dates.ts`, mvp-plan §2.1, ADR-0001 |
+| 2026-11-30 | `tsconfig` target ES2017 → ES2020 for BigInt literals (type-check only; Next compiles with SWC). `@date-fns/tz` removed: its `TZDate` reads the clock on construction, which Next's prerender rejects. Time zones go through `Intl.DateTimeFormat` in `lib/dates.ts` | `tsconfig.json`, `lib/dates.ts`, mvp-plan §2.1, ADR-0001 |
 | 2026-11-30 | Studio app on one domain (`app.<site>`); client portal on its own subdomain (`client.<site>`). Details in Q-05 | this file |
 | 2026-12-01 | Database helpers stay in schema `private`, not `app` (Q-02, decided 2026-11-30); mvp-plan §3.2 renamed. `rate_limits` has no `workspace_id`: second recorded exception after `profiles` (limits run before a workspace exists; secret key only, hashed keys). The rate limiter is a named trusted flow | CLAUDE.md rules 1–2, mvp-plan §2.6, §3.1 |
 | 2026-12-02 | `cross-spawn` pinned to `^7.1.2` by override (GHSA-ghv9-86vm-4v8m, critical; dev tooling via the shadcn CLI) so CI's audit passes. Outside U04's scope, shipped in its PR | `pnpm-workspace.yaml` |
 | 2026-12-03 | Q-05 deferred to U08–U09; U05 uses one site URL. Resend SMTP for auth email and the templates on staging/production move to the beta gate (no such projects yet). Emails use literal colours from `emails/theme.ts` (DESIGN.md "Email" exception). `proxy.ts` skips `/api/inngest`. `inngest-cli` runs through `pnpm dlx` (pinned), not as a dependency: its `tar`/`adm-zip` failed the audit and can't be overridden | mvp-plan U05, §6.3, DESIGN.md |
 | 2026-12-03 | `reserved_handles` lives in schema `private` with no `workspace_id`: third recorded exception to hard rule 1 (global seed list, outside the API) | CLAUDE.md rule 1, mvp-plan §3.1, U06 |
 | 2026-12-05 | DEV (`flowdesk-dev`) Auth limit on sign-ups and sign-ins is 1000 per 5 min (founder); staging and production keep Supabase's defaults. Auth also smooths sign-ins per IP to about 3 a second (burst ~10), so `db:test` files run one at a time (`fileParallelism: false`, timeouts 60 s / 90 s), sign-ins retry a 429 with exponential backoff (`signInWithRetry`), and tests that need only an ID use sign-in-free accounts (`createTestAccount`) | `vitest.config.mts`, `tests/fixtures/factories.ts` |
+| 2026-12-05 | U07a: Turnstile behind `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (script tag, no package), off until the beta gate. DEV has no custom SMTP, so e2e makes new accounts with `generateLink`; the page's own send runs only with `E2E_AUTH_EMAIL=true`. `track()` takes `userId` without a workspace; `signup_method` in user metadata is for analytics only | `docs/specs/U07a-sign-up-auth-routes.md`, mvp-plan §6.3 |
 | 2026-12-02 | `write_audit` lives in `public`, callable by staff of that workspace as themselves; jobs use `write_audit_system`. Kept after review, with known limits: a separate call, not the action's transaction (deviation from §2.10), and `entity_id` unchecked until U16 | mvp-plan §2.10, U04, `docs/specs/U04-database-foundations.md` |
 
 ## Open questions
@@ -56,7 +52,8 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | PR-Q-1–4 | Approve plans and prices | See pricing §9 | U10 |
 | SU-AS-02 | Terms of Service and Privacy Policy pages | — | Public sign-up |
 | Q-05 | Portal on `client.<site>`: one session shared across subdomains (cookie domain `.<site>`) or separate sessions? Also: host routing in `proxy.ts`, Supabase redirect URLs, two site URLs for email links, Vercel domains and previews. Plan puts the portal at `/w/[handle]/portal` on one domain | Separate sessions, decided in an ADR | U08–U09 (deferred from U05, founder 2026-12-03: U05 uses one site URL) |
+| Q-06 | `signup_started` (PG-01 §10) is a browser event; add `posthog-js` (new dependency) or send it from the server? | Decide with the first browser event; until then it isn't sent | Beta |
 | Q-04 | PostHog region (EU or US) for `POSTHOG_HOST` when the account is created | EU (`https://eu.i.posthog.com`) | First real `track()` call |
 
 ## Last verified state
-2026-12-05, local, branch `u06b-guards-landing`: typecheck, lint (clean), `pnpm test` (35 files, 459), `pnpm test:int` (3 files, 14) and `pnpm db:test` (12 files, 243, against DEV) all passed. `pnpm test:e2e` and `pnpm build` not run (no screens). Not run on CI yet.
+2026-12-05, local, branch `u07a-sign-up`: typecheck, lint (clean), `pnpm test` (38 files, 472), `pnpm test:int` (5 files, 20), `pnpm db:test` (12 files, 243, against DEV) and `pnpm test:e2e` (32, desktop and 360 px, including `pnpm build`) all passed. Not run: Google sign-up (manual; provider off), the `E2E_AUTH_EMAIL=true` path (no custom SMTP on DEV). Not run on CI yet.

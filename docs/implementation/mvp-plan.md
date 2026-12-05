@@ -1089,6 +1089,8 @@ Before the first real studio uses FlowDesk:
 - [ ] Resend domain verified (SPF, DKIM, DMARC); auth emails use custom SMTP (the `[auth.email.smtp]` block in `supabase/config.toml`, and the `supabase/templates/` files on staging and production, deferred from U05). Inngest app keys and `RESEND_API_KEY`, `EMAIL_FROM` set in Vercel.
 - [ ] Sentry and PostHog receiving events from production, with PII scrubbed. Sentry's project, DSN (in Vercel) and source-map upload are set up here, deferred from U01b (`STATE.md`, 2026-11-29).
 - [ ] Terms of Service and Privacy Policy pages live and linked from sign-up.
+- [ ] Turnstile on (deferred from U07a): Cloudflare site created, Supabase Auth CAPTCHA (Turnstile) on in staging and production with its secret, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set in Vercel. Before switching it on, every Supabase Auth call that CAPTCHA covers sends a token, not just sign-up and the sign-in link (password sign-in, forgot password, resend).
+- [ ] With custom SMTP on DEV or staging, run `pnpm test:e2e` once with `E2E_AUTH_EMAIL=true` so the sign-up page's own email sends are tested (deferred from U07a).
 - [ ] Beta studios are on a plan assigned by hand (U10); no payment collection yet.
 ---
 
@@ -1338,6 +1340,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 **Analytics.** `signup_started` (method), `account_created` (method), `workspace_created` (kind, team size band).
 
 **Prompts.** a) sign-up, check email, auth route handlers · b) workspace setup and resume.
+
+*As built (U07a, `docs/specs/U07a-sign-up-auth-routes.md`): sign-up asks for the method only; nothing is created from user metadata, and anyone without a membership lands on `/onboarding`. Turnstile is built behind `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and off until the beta gate (founder, 2026-12-05). Auth rate limits are in `lib/auth/rate-limits.ts`. `account_created` is sent server-side with the user ID only (`track()` takes `userId` without a workspace); the method is saved as `signup_method` in user metadata at sign-up, because a new link sign-up confirms through the same `signup` email as a password one. `signup_started` waits for a browser analytics client. DEV has no custom SMTP, so end-to-end tests make new accounts with `generateLink` and submit a new address on the page only with `E2E_AUTH_EMAIL=true`.*
 
 ---
 

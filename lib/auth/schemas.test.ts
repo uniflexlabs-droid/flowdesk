@@ -86,18 +86,24 @@ describe("form schemas", () => {
   })
 
   it("collects the first error per field for sign-up", () => {
-    const result = signUpSchema.safeParse({
-      kind: "business",
-      fullName: "",
-      email: "nope",
-      password: "short",
-      workspaceName: "Meraki Studio",
-    })
+    const result = signUpSchema.safeParse({ email: "nope", password: "short" })
     expect(result.success).toBe(false)
     expect(fieldErrorsFrom(result.error!)).toEqual({
-      fullName: MESSAGES.nameRequired,
       email: MESSAGES.emailInvalid,
       password: MESSAGES.passwordWeak,
     })
+  })
+
+  it("takes email and password only at sign-up and drops anything else", () => {
+    const result = signUpSchema.safeParse({
+      email: " Priya@Meraki.in ",
+      password: "abcdefg1",
+      kind: "business",
+      fullName: "Priya",
+      workspaceName: "Meraki Studio",
+      role: "owner",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ email: "priya@meraki.in", password: "abcdefg1" })
   })
 })

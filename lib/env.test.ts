@@ -24,7 +24,13 @@ describe("parsePublicEnv", () => {
       NEXT_PUBLIC_SITE_URL: undefined,
       NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: false,
       NEXT_PUBLIC_SENTRY_DSN: undefined,
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined,
     })
+  })
+
+  it("keeps Turnstile off when the site key is empty", () => {
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: " " }, "development").NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBeUndefined()
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAA" }, "development").NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBe("0x4AAA")
   })
 
   it("reads the Google flag", () => {

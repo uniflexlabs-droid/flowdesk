@@ -16,6 +16,9 @@ const publicSchema = z.object({
   NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: optional(z.enum(["true", "false"])).transform((value) => value === "true"),
   // Sentry stays off without a DSN.
   NEXT_PUBLIC_SENTRY_DSN: optional(z.url()),
+  // Cloudflare Turnstile on sign-up and sign-in-link requests. Off without a key
+  // (DEV, CI, tests); set it only where Supabase Auth CAPTCHA is on (beta gate).
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional(z.string().trim().min(1).max(100)),
 })
 
 const serverSchema = z.object({
@@ -86,6 +89,7 @@ function publicSource(): Source {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   }
 }
 

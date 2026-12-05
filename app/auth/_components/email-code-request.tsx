@@ -24,6 +24,8 @@ export function EmailCodeRequest({
   disabled,
   onBanner,
   onPendingChange,
+  getCaptchaToken,
+  onRequestDone,
 }: {
   /** Validates and returns the normalised email, or null (after showing the field error). */
   getValidEmail: () => Promise<string | null>
@@ -34,6 +36,10 @@ export function EmailCodeRequest({
   disabled?: boolean
   onBanner: (banner: FormBanner | null) => void
   onPendingChange?: (pending: boolean) => void
+  /** Turnstile token when Turnstile is on; return null to stop (the caller shows why). */
+  getCaptchaToken?: () => string | null | undefined
+  /** Called after a request that came back (not redirected), e.g. to reset Turnstile. */
+  onRequestDone?: () => void
 }) {
   const [pending, startTransition] = useTransition()
 
@@ -42,11 +48,13 @@ export function EmailCodeRequest({
     const email = await getValidEmail()
     if (!email) return
     if (!navigator.onLine) return onBanner({ message: NETWORK_ERROR.message, tone: "info" })
+    const captchaToken = getCaptchaToken?.()
+    if (captchaToken === null) return
 
     onPendingChange?.(true)
     startTransition(async () => {
       try {
-        const result = await requestEmailLink({ email, next, createUser })
+        const result = await requestEmailLink({ email, next, createUser, captchaToken })
         if (result && !result.ok) {
           if (result.fieldErrors?.email) onEmailError(result.fieldErrors.email)
           if (result.formError) onBanner({ message: result.formError, tone: result.formTone ?? "error" })
@@ -55,6 +63,7 @@ export function EmailCodeRequest({
         const mapped = navigator.onLine ? mapAuthError(error) : NETWORK_ERROR
         onBanner({ message: mapped.message, tone: mapped.tone ?? "error" })
       } finally {
+        onRequestDone?.()
         onPendingChange?.(false)
       }
     })
