@@ -29,6 +29,14 @@ describe("mapAuthError", () => {
     expect(mapAuthError(err("email_not_confirmed")).action).toBe("resend-confirmation")
   })
 
+  it("uses PG-02's sign-in copy, the same for any wrong email or password (SG-02)", () => {
+    expect(AUTH_COPY.invalidCredentials).toBe("Email or password is incorrect.")
+    expect(AUTH_COPY.signInLimited).toBe(
+      "Too many attempts. Try again in a few minutes, or use an email sign-in link.",
+    )
+    expect(AUTH_COPY.oauthSignInFailed).toBe("Google sign-in didn't complete.")
+  })
+
   it("maps any 429 without a known code to too many attempts", () => {
     expect(mapAuthError(err("something_new", 429)).message).toBe(AUTH_COPY.tooManyAttempts)
   })

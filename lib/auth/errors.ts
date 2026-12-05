@@ -13,10 +13,11 @@ export type MappedAuthError = {
 }
 
 export const AUTH_COPY = {
-  invalidCredentials:
-    "That email and password don't match. Try again or reset your password.",
+  // Same words whether or not the email has an account (SG-02, PG-02 §8).
+  invalidCredentials: "Email or password is incorrect.",
   emailNotConfirmed: "Confirm your email first. We can send the link again.",
   tooManyAttempts: "Too many attempts. Wait a minute and try again.",
+  signInLimited: "Too many attempts. Try again in a few minutes, or use an email sign-in link.",
   emailRateLimit: "We've sent a few emails already. Try again in a few minutes.",
   codeFailed: "That code didn't work. Check it or send a new one.",
   samePassword: "Choose a password you haven't used here before",
@@ -32,6 +33,7 @@ export const AUTH_COPY = {
   offline: "You're offline. Check your connection and try again.",
   captchaRequired: "Complete the security check, then try again.",
   oauthSignUpFailed: "Google sign-in didn't complete. Try again or use email.",
+  oauthSignInFailed: "Google sign-in didn't complete.",
   unknown: "Something went wrong on our side. Try again.",
 } as const
 

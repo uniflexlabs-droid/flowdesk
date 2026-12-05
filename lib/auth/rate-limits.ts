@@ -6,8 +6,10 @@ import { rateLimit, type RateLimitOptions } from "@/lib/rate-limit"
 import { getRequestId } from "@/lib/request-id.server"
 
 // Rate limits on the pre-session auth requests (PG-01 §9, mvp-plan §2.10).
-// "send" covers everything that emails someone (sign-up, sign-in link, resend);
-// "code" covers 6-digit code attempts. Keys are an email (normalised by the
+// "send" covers everything that emails someone (sign-up, sign-in link, resend,
+// password reset); "code" covers 6-digit code attempts; "signin" covers
+// password sign-in attempts (PG-02 §9). The limiter has no "peek", so signin
+// counts every attempt, not only failed ones (U08a). Keys are an email (normalised by the
 // Zod schemas) and the client IP; lib/rate-limit.ts hashes them.
 
 const WINDOW = 15 * 60
@@ -20,6 +22,10 @@ export const AUTH_LIMITS = {
   code: {
     email: { name: "auth_code_email", windowSeconds: WINDOW, maxHits: 10 },
     ip: { name: "auth_code_ip", windowSeconds: WINDOW, maxHits: 30 },
+  },
+  signin: {
+    email: { name: "auth_signin_email", windowSeconds: WINDOW, maxHits: 10 },
+    ip: { name: "auth_signin_ip", windowSeconds: WINDOW, maxHits: 30 },
   },
 } as const satisfies Record<string, Record<"email" | "ip", RateLimitOptions & { name: string }>>
 

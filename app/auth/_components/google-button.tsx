@@ -16,7 +16,8 @@ export const GOOGLE_AUTH_ENABLED = publicEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABLED
 /**
  * Starts Google OAuth with the browser client, which stores the PKCE verifier
  * cookie that /auth/callback needs. `next` survives through the callback URL.
- * `from="sign-up"` sends a cancelled or failed attempt back to the sign-up page.
+ * A cancelled or failed attempt returns to the page that started it:
+ * `from="sign-up"` to the sign-up page, otherwise the sign-in page.
  */
 export function GoogleButton({
   next,
@@ -42,7 +43,9 @@ export function GoogleButton({
     // On success the browser is already leaving for Google.
     if (error) {
       setPending(false)
-      router.push(from === "sign-up" ? "/auth/sign-up?error=oauth" : "/auth/error?reason=oauth")
+      const params = new URLSearchParams({ error: "oauth" })
+      if (next) params.set("next", next)
+      router.push(`${from === "sign-up" ? "/auth/sign-up" : "/auth/login"}?${params}`)
     }
   }
 

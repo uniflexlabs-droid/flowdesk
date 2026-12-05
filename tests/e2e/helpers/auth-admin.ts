@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 
 import { config as loadEnv } from "dotenv"
 
@@ -70,6 +70,42 @@ export async function confirmPath(type: LinkType, email: string, password?: stri
   return `/auth/confirm?${new URLSearchParams({ token_hash: data.properties.hashed_token, type: linkType })}`
 }
 
+/**
+ * The /auth/confirm path of a sign-in link or a password reset link for an
+ * account the fixtures made (and will delete), from generateLink. Sends nothing.
+ */
+export async function accountLinkPath(type: "magiclink" | "recovery", email: string): Promise<string> {
+  const { data, error } = await adminClient().auth.admin.generateLink({ type, email })
+  if (error || !data.properties?.hashed_token) {
+    throw new Error(`generateLink(${type}) failed: ${error?.code ?? "no token returned"}`)
+  }
+  return `/auth/confirm?${new URLSearchParams({ token_hash: data.properties.hashed_token, type })}`
+}
+
+// lib/auth/rate-limits.ts AUTH_LIMITS.signin.email and lib/rate-limit.ts
+// rateLimitKey, copied because those modules are server-only.
+const SIGN_IN_EMAIL_LIMIT = { name: "auth_signin_email", windowSeconds: 900, maxHits: 10 }
+const limitKeys: string[] = []
+
+/**
+ * Uses up the app's sign-in limit for an address, as ten attempts would,
+ * without calling Supabase Auth ten times (its own per-IP limit would then
+ * answer other tests with 429). lib/auth/rate-limits.int.test.ts checks the count.
+ */
+export async function fillSignInLimit(email: string): Promise<void> {
+  const { name, windowSeconds, maxHits } = SIGN_IN_EMAIL_LIMIT
+  const key = createHash("sha256").update(`${name}:${email}`).digest("hex")
+  limitKeys.push(key)
+  for (let i = 0; i < maxHits; i++) {
+    const { error } = await adminClient().rpc("rate_limit_hit", {
+      p_key: key,
+      p_window_seconds: windowSeconds,
+      p_max_hits: maxHits,
+    })
+    if (error) throw new Error(`rate_limit_hit failed: ${error.code}`)
+  }
+}
+
 /** The auth user for an address made through the UI, or null. */
 export async function findUser(email: string) {
   const admin = adminClient()
@@ -94,5 +130,6 @@ export async function cleanupAll(): Promise<void> {
     await admin.from("workspaces").delete().in("created_by", madeHere)
     for (const id of madeHere.splice(0)) await admin.auth.admin.deleteUser(id)
   }
+  if (limitKeys.length > 0) await admin.from("rate_limits").delete().in("key", limitKeys.splice(0))
   await cleanup()
 }

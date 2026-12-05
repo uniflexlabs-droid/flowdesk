@@ -2,13 +2,13 @@
 
 import { redirect } from "next/navigation"
 import { fromMapped, fromZod, type ActionResult } from "@/lib/auth/action-result"
-import { trackAccountCreated } from "@/lib/auth/account-created"
 import { AUTH_COPY, mapAuthError } from "@/lib/auth/errors"
 import { logAuthIssue } from "@/lib/auth/log"
 import { withNotice } from "@/lib/auth/notices"
 import { resolvePostAuthPath } from "@/lib/auth/post-auth"
 import { allowAuthRequest, type AuthLimitKind } from "@/lib/auth/rate-limits"
 import { safeNext } from "@/lib/auth/redirect"
+import { trackSignIn } from "@/lib/auth/signed-in"
 import {
   emailLinkSchema,
   emailOnlySchema,
@@ -36,6 +36,7 @@ function isNonRevealing(error: { code?: string; status?: number }) {
 
 const RATE_LIMITED: ActionResult = { ok: false, formError: AUTH_COPY.emailRateLimit }
 const CODE_LIMITED: ActionResult = { ok: false, formError: AUTH_COPY.tooManyAttempts }
+const SIGN_IN_LIMITED: ActionResult = { ok: false, formError: AUTH_COPY.signInLimited }
 
 /** Rate limit check for pre-session requests (PG-01 §9). Logs the hit, never the email. */
 async function limited(kind: AuthLimitKind, action: string, email: string): Promise<boolean> {
@@ -61,14 +62,18 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
   const parsed = signInSchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
   const { email, password, next } = parsed.data
+  if (await limited("signin", "signIn", email)) return SIGN_IN_LIMITED
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
     logAuthIssue("signIn", error, email)
+    // Supabase's own limit gets the same words as ours (PG-02 §8).
+    if (error.status === 429 || error.code === "over_request_rate_limit") return SIGN_IN_LIMITED
     return fromMapped(mapAuthError(error))
   }
 
+  await trackSignIn(supabase, "password")
   redirect(await resolvePostAuthPath(supabase, next))
 }
 
@@ -152,7 +157,7 @@ export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
     return fromMapped(mapped)
   }
 
-  await trackAccountCreated(supabase, "link")
+  await trackSignIn(supabase, "link")
   const path = await resolvePostAuthPath(supabase, next)
   redirect(withNotice(path, "signed-in"))
 }
@@ -163,6 +168,9 @@ export async function requestPasswordReset(
   const parsed = emailOnlySchema.safeParse(input)
   if (!parsed.success) return fromZod(parsed.error)
   const { email } = parsed.data
+  if (await limited("send", "resetPassword", email)) {
+    return { ok: false, formError: AUTH_COPY.emailRateLimit }
+  }
 
   const supabase = await createClient()
   const { error } = await supabase.auth.resetPasswordForEmail(email, {

@@ -17,6 +17,11 @@ const REASONS = {
     body: "This link has expired. Request a new one.",
     action: { label: "Request a new link", href: "/auth/login" },
   },
+  "expired-reset": {
+    title: "This link has expired",
+    body: "This link has expired. Request a new one.",
+    action: { label: "Send a new reset link", href: "/auth/forgot-password" },
+  },
   used: {
     title: "This link was already used",
     body: "This link was already used. Sign in instead.",

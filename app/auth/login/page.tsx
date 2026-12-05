@@ -19,6 +19,10 @@ export default function LoginPage({ searchParams }: PageProps<"/auth/login">) {
 async function Login({ searchParams }: Pick<PageProps<"/auth/login">, "searchParams">) {
   const sp = await searchParams
   return (
-    <LoginForm next={param(sp.next)} sessionExpired={param(sp.reason) === "session-expired"} />
+    <LoginForm
+      next={param(sp.next)}
+      sessionExpired={param(sp.reason) === "session-expired"}
+      oauthFailed={param(sp.error) === "oauth"}
+    />
   )
 }
