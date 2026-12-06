@@ -11,6 +11,7 @@ import {
   newSignUpEmail,
   testIp,
 } from "../helpers/auth-admin"
+import { signInThroughUi } from "../helpers/sign-in"
 
 // PG-01 sign-up (U07a): the method-only sign-up page, check email, confirm and
 // resume at /onboarding. Runs against DEV (A-16); Google is a manual check.
@@ -34,12 +35,7 @@ async function signUpWithPassword(page: Page, email: string, password: string) {
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible()
 }
 
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/auth/login")
-  await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Sign in", exact: true }).click()
-}
+const signIn = signInThroughUi
 
 test("asks only for the method, with the consent line", async ({ page }) => {
   await page.goto("/auth/sign-up")
@@ -113,10 +109,10 @@ test("an existing email gets the same screen and no new email (SU-AC-08)", async
 test("a signed-in user with a workspace is sent to the dashboard", async ({ page }) => {
   const owner = await createOwnerAccount("signed-in")
   await signIn(page, owner.email, owner.password)
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 
   await page.goto("/auth/sign-up")
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 })
 
 test("a cancelled Google sign-up comes back with a message", async ({ page }) => {

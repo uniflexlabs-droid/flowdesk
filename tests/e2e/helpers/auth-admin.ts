@@ -11,17 +11,47 @@ import * as fixtures from "../../fixtures/factories"
 // called, so loading it here, after the imports, is in time.
 loadEnv({ path: [".env.local", ".env.test.local"], quiet: true })
 
-export const { adminClient, anonymousClient, cleanup, createTestAccount, createTestWorkspace, runId, signInWithRetry } =
-  fixtures
+export const {
+  addMember,
+  adminClient,
+  anonymousClient,
+  cleanup,
+  createTestAccount,
+  createTestWorkspace,
+  runId,
+  signInWithRetry,
+} = fixtures
 
-/** A confirmed account that owns a workspace, with its password for signing in through the UI. */
+/**
+ * A confirmed account that owns a workspace, with its password for signing in
+ * through the UI, and that workspace's ID and handle.
+ */
 export async function createOwnerAccount(label: string) {
   const account = await createTestAccount(label)
   const client = anonymousClient()
   const signedIn = await signInWithRetry(client, { email: account.email, password: account.password })
   if (signedIn.error) throw new Error(`Owner ${label} could not sign in: ${signedIn.error.code}`)
-  await createTestWorkspace({ ...account, client })
+  const workspaceId = await createTestWorkspace({ ...account, client })
+  const { data, error } = await adminClient().from("workspaces").select("handle").eq("id", workspaceId).single()
+  if (error) throw new Error(`Could not read the handle for ${label}: ${error.code}`)
+  return { ...account, workspaceId, handle: data.handle }
+}
+
+/** A confirmed account with one membership (`member`, `admin` or `client`) in a workspace. */
+export async function createAccountIn(label: string, workspaceId: string, role: fixtures.Role) {
+  const account = await createTestAccount(label)
+  await addMember(workspaceId, account, role)
   return account
+}
+
+/** Removes a membership, as the studio removing a member or turning off portal access would. */
+export async function removeMembership(workspaceId: string, userId: string): Promise<void> {
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+  if (error) throw new Error(`Could not remove the membership: ${error.code}`)
 }
 
 // Users made through the UI or generateLink, not by the fixtures (which delete

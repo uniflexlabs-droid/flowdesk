@@ -106,7 +106,8 @@ export async function requireUser(returnTo?: string): Promise<SessionUser> {
   return { userId: claims.sub, email: typeof claims.email === "string" ? claims.email : null }
 }
 
-async function requireAccess(handle: string): Promise<{ user: SessionUser } & WorkspaceAccess> {
+/** Any role's access to the workspace at `handle`; the workspace root uses it. */
+export async function requireAccess(handle: string): Promise<{ user: SessionUser } & WorkspaceAccess> {
   const workspaceRoot = `/w/${encodeURIComponent(handle)}`
   const user = await requireUser(workspaceRoot)
   const lookup = await loadMembership(await createClient(), user.userId, handle)

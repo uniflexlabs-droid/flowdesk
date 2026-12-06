@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
 
-import { resolvePostAuthPath } from "@/lib/auth/post-auth"
 import { createClient } from "@/lib/server"
+import { resolvePostAuthPath } from "@/modules/identity/server"
 
 import { SignUpForm } from "../_components/sign-up-form"
 import { param } from "../_components/search-params"
@@ -21,7 +21,7 @@ export default function SignUpPage({ searchParams }: PageProps<"/auth/sign-up">)
 
 async function SignUp({ searchParams }: Pick<PageProps<"/auth/sign-up">, "searchParams">) {
   // A signed-in person has nothing to sign up for: send them on to their
-  // dashboard, or to /onboarding if they have no workspace yet (PG-01 §8).
+  // landing page (PG-02 §4), or to /onboarding if they have no workspace yet (PG-01 §8).
   // getClaims() checks expiry against the clock, so it runs per request.
   await connection()
   const supabase = await createClient()

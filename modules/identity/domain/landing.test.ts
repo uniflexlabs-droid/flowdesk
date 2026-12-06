@@ -144,6 +144,22 @@ describe("resolveLanding", () => {
   describe("row 5: no memberships", () => {
     it("goes to workspace setup", () => {
       expect(resolveLanding({ memberships: [] })).toEqual({ path: "/onboarding" })
+      expect(resolveLanding({ memberships: [], hadWorkspace: false })).toEqual({ path: "/onboarding" })
+    })
+
+    it("sends someone removed from every workspace to the no-workspace page (SI-BR-11)", () => {
+      expect(resolveLanding({ memberships: [], hadWorkspace: true })).toEqual({ path: "/no-workspace" })
+    })
+
+    it("keeps the no-access notice for a removed person's deep link", () => {
+      expect(resolveLanding({ next: "/w/pixel-house/tasks", memberships: [], hadWorkspace: true })).toEqual({
+        path: "/no-workspace",
+        notice: "no-access",
+      })
+    })
+
+    it("ignores hadWorkspace when there is a membership", () => {
+      expect(resolveLanding({ memberships: [owned], hadWorkspace: true })).toEqual({ path: "/w/pixel-house/dashboard" })
     })
   })
 })

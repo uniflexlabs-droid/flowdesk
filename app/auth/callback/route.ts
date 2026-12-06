@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { logAuthIssue } from "@/lib/auth/log"
-import { withNotice } from "@/lib/auth/notices"
-import { resolvePostAuthPath } from "@/lib/auth/post-auth"
 import { trackSignIn } from "@/lib/auth/signed-in"
+import { getRequestId } from "@/lib/request-id.server"
 import { createClient } from "@/lib/server"
+import { resolvePostAuthPath } from "@/modules/identity/server"
 
 // OAuth (Google) returns here as /auth/callback?code=...&next=..., or with
 // ?error=...&error_description=... when the user cancels or the provider fails.
@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
 
   await trackSignIn(supabase, "google")
 
-  const path = await resolvePostAuthPath(supabase, searchParams.get("next"))
-  return to(withNotice(path, "signed-in"))
+  return to(
+    await resolvePostAuthPath(supabase, searchParams.get("next"), { notice: "signed-in", requestId: await getRequestId() }),
+  )
 }
