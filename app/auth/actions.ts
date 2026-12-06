@@ -4,8 +4,6 @@ import { redirect } from "next/navigation"
 import { fromMapped, fromZod, type ActionResult } from "@/lib/auth/action-result"
 import { AUTH_COPY, mapAuthError } from "@/lib/auth/errors"
 import { logAuthIssue } from "@/lib/auth/log"
-import { withNotice } from "@/lib/auth/notices"
-import { resolvePostAuthPath } from "@/lib/auth/post-auth"
 import { allowAuthRequest, type AuthLimitKind } from "@/lib/auth/rate-limits"
 import { safeNext } from "@/lib/auth/redirect"
 import { trackSignIn } from "@/lib/auth/signed-in"
@@ -19,7 +17,9 @@ import {
   verifyCodeSchema,
 } from "@/lib/auth/schemas"
 import { siteUrl } from "@/lib/auth/site-url"
+import { getRequestId } from "@/lib/request-id.server"
 import { createClient } from "@/lib/server"
+import { resolvePostAuthPath } from "@/modules/identity/server"
 
 // Auth server actions. Every input is re-parsed with the shared Zod schemas.
 // Expected failures come back as ActionResult; actions redirect only on success.
@@ -74,7 +74,7 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
   }
 
   await trackSignIn(supabase, "password")
-  redirect(await resolvePostAuthPath(supabase, next))
+  redirect(await resolvePostAuthPath(supabase, next, { requestId: await getRequestId() }))
 }
 
 export async function signUp(input: unknown): Promise<ActionResult> {
@@ -158,8 +158,7 @@ export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
   }
 
   await trackSignIn(supabase, "link")
-  const path = await resolvePostAuthPath(supabase, next)
-  redirect(withNotice(path, "signed-in"))
+  redirect(await resolvePostAuthPath(supabase, next, { notice: "signed-in", requestId: await getRequestId() }))
 }
 
 export async function requestPasswordReset(
@@ -202,7 +201,7 @@ export async function updatePassword(input: unknown): Promise<ActionResult> {
   const others = await supabase.auth.signOut({ scope: "others" })
   if (others.error) logAuthIssue("updatePassword:signOutOthers", others.error)
 
-  redirect(withNotice("/dashboard", "password-updated"))
+  redirect(await resolvePostAuthPath(supabase, null, { notice: "password-updated", requestId: await getRequestId() }))
 }
 
 export async function resendEmail(input: unknown): Promise<ActionResult> {

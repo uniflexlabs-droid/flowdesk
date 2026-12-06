@@ -7,6 +7,7 @@ import { AuthCard } from "@/app/auth/_components/auth-card"
 import { AuthShell } from "@/app/auth/_components/auth-shell"
 import { createClient } from "@/lib/server"
 import { setupFullName } from "@/modules/identity"
+import { resolvePostAuthPath } from "@/modules/identity/server"
 
 import { WorkspaceForm } from "./_components/workspace-form"
 
@@ -43,7 +44,7 @@ async function Onboarding() {
     .select("workspace_id")
     .eq("user_id", claims.sub)
     .limit(1)
-  if (membership.data && membership.data.length > 0) redirect("/dashboard")
+  if (membership.data && membership.data.length > 0) redirect(await resolvePostAuthPath(supabase))
 
   // Your name: the profile's, else the name Google gives (full_name or name).
   const profile = await supabase.from("profiles").select("full_name").eq("id", claims.sub).maybeSingle()

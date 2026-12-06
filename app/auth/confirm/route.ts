@@ -3,10 +3,10 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { trackAccountCreated } from "@/lib/auth/account-created"
 import { logAuthIssue } from "@/lib/auth/log"
-import { withNotice } from "@/lib/auth/notices"
-import { resolvePostAuthPath } from "@/lib/auth/post-auth"
 import { trackSignIn } from "@/lib/auth/signed-in"
+import { getRequestId } from "@/lib/request-id.server"
 import { createClient } from "@/lib/server"
+import { resolvePostAuthPath } from "@/modules/identity/server"
 
 // Email links (sign-up confirmation, magic link, password recovery, email
 // change) land here as /auth/confirm?token_hash=...&type=...&next=...
@@ -51,21 +51,20 @@ export async function GET(request: NextRequest) {
     return to("/auth/error?reason=unknown")
   }
 
+  const requestId = await getRequestId()
   switch (type) {
     case "recovery":
       return to("/auth/update-password")
     case "email_change":
-      return to(withNotice("/dashboard", "email-changed"))
+      return to(await resolvePostAuthPath(supabase, next, { notice: "email-changed", requestId }))
     case "signup": {
       await trackAccountCreated(supabase, "password")
-      const path = await resolvePostAuthPath(supabase, next)
-      return to(withNotice(path, "email-confirmed"))
+      return to(await resolvePostAuthPath(supabase, next, { notice: "email-confirmed", requestId }))
     }
     case "email":
     case "magiclink": {
       await trackSignIn(supabase, "link")
-      const path = await resolvePostAuthPath(supabase, next)
-      return to(withNotice(path, "signed-in"))
+      return to(await resolvePostAuthPath(supabase, next, { notice: "signed-in", requestId }))
     }
   }
 }

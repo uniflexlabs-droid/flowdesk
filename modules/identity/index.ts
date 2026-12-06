@@ -2,6 +2,7 @@
 // types. Use cases are in server.ts. Other code imports only these two files.
 
 export {
+  NO_WORKSPACE_PATH,
   ONBOARDING_PATH,
   resolveLanding,
   workspaceLandingPath,

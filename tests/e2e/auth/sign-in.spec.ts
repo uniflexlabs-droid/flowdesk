@@ -11,6 +11,7 @@ import {
   newPassword,
   testIp,
 } from "../helpers/auth-admin"
+import { signInThroughUi } from "../helpers/sign-in"
 
 // PG-02 sign-in and password reset (U08a), against DEV (A-16). Links come from
 // generateLink, so no email is sent. Google is a manual check (provider off).
@@ -23,7 +24,10 @@ test.afterAll(cleanupAll)
 
 const WRONG = "Email or password is incorrect."
 
-async function signIn(page: Page, email: string, password: string) {
+const signIn = signInThroughUi
+
+/** One click, no retry: for the test of the app's own limit. */
+async function signInOnce(page: Page, email: string, password: string) {
   await page.goto("/auth/login")
   await page.getByLabel("Email").fill(email)
   await page.getByLabel("Password", { exact: true }).fill(password)
@@ -52,7 +56,7 @@ test("one sign-in page with no role toggle (SI-AC-01)", async ({ page }) => {
 test("password sign-in reaches the workspace", async ({ page }) => {
   const owner = await createOwnerAccount("signin-pw")
   await signIn(page, owner.email, owner.password)
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 })
 
 test("a wrong password and an unknown email get the same message (SG-02)", async ({ page }) => {
@@ -69,7 +73,7 @@ test("a wrong password and an unknown email get the same message (SG-02)", async
 test("a sign-in link signs the user in", async ({ page }) => {
   const owner = await createOwnerAccount("signin-link")
   await page.goto(await accountLinkPath("magiclink", owner.email))
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 })
 
 test("forgot password, reset link, new password (PG-02 §3)", async ({ page }) => {
@@ -95,14 +99,14 @@ test("forgot password, reset link, new password (PG-02 §3)", async ({ page }) =
   await page.getByLabel("New password", { exact: true }).fill(fresh)
   await page.getByLabel("Confirm new password").fill(fresh)
   await page.getByRole("button", { name: "Update password" }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 
   // The old password no longer works; the new one does.
   await page.context().clearCookies()
   await signIn(page, owner.email, owner.password)
   await expect(banner(page, WRONG)).toBeVisible()
   await signIn(page, owner.email, fresh)
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 
   // The same link again: expired, with a way to ask for a new one (PG-02 §8).
   await page.context().clearCookies()
@@ -118,7 +122,7 @@ test("forgot password, reset link, new password (PG-02 §3)", async ({ page }) =
 test("past the attempt limit, sign-in is blocked with the sign-in-link hint (PG-02 §8)", async ({ page }) => {
   const email = `e2e-nobody-${randomUUID()}@example.com`
   await fillSignInLimit(email)
-  await signIn(page, email, newPassword())
+  await signInOnce(page, email, newPassword())
   await expect(
     banner(page, "Too many attempts. Try again in a few minutes, or use an email sign-in link."),
   ).toBeVisible()

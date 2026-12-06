@@ -42,6 +42,12 @@ describe("safeNext", () => {
     expect(safeNext("")).toBe("/dashboard")
   })
 
+  it("returns null for a refused value when asked to", () => {
+    expect(safeNext("https://example.com", null)).toBeNull()
+    expect(safeNext(undefined, null)).toBeNull()
+    expect(safeNext("/w/acme/tasks", null)).toBe("/w/acme/tasks")
+  })
+
   it("uses a custom fallback", () => {
     expect(safeNext("//evil.com", "/onboarding")).toBe("/onboarding")
   })

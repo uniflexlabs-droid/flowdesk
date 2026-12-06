@@ -18,11 +18,17 @@ export type LandingInput = {
   next?: string | null
   memberships: readonly LandingMembership[]
   lastWorkspaceId?: string | null
+  /**
+   * The person has been in a workspace before (their profile remembers one), so
+   * having none now means they were removed, not that they are new (SI-BR-11).
+   */
+  hadWorkspace?: boolean
 }
 
 export type Landing = { path: string; notice?: "no-access" }
 
 export const ONBOARDING_PATH = "/onboarding"
+export const NO_WORKSPACE_PATH = "/no-workspace"
 
 /** A workspace's landing page for a role (PG-02 §4, role table). */
 export function workspaceLandingPath(handle: string, role: WorkspaceRole): string {
@@ -41,12 +47,13 @@ export function resolveLanding(input: LandingInput): Landing {
   return canOpen(next, input.memberships) ? { path: next } : { path: usual, notice: "no-access" }
 }
 
-function usualLanding({ memberships, lastWorkspaceId }: LandingInput): string {
+function usualLanding({ memberships, lastWorkspaceId, hadWorkspace }: LandingInput): string {
   const chosen =
     memberships.find((m) => m.workspaceId === lastWorkspaceId) ??
     memberships.find((m) => m.role === "owner") ??
     [...memberships].sort(byJoinOrder)[0]
-  return chosen ? workspaceLandingPath(chosen.handle, chosen.role) : ONBOARDING_PATH
+  if (chosen) return workspaceLandingPath(chosen.handle, chosen.role)
+  return hadWorkspace ? NO_WORKSPACE_PATH : ONBOARDING_PATH
 }
 
 function byJoinOrder(a: LandingMembership, b: LandingMembership): number {

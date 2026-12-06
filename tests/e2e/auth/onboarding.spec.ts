@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 
 import { expectNoSeriousA11yIssues } from "../helpers/axe"
 import { adminClient, cleanupAll, confirmPath, findUser, newPassword, newSignUpEmail, testIp } from "../helpers/auth-admin"
+import { signInThroughUi } from "../helpers/sign-in"
 
 // PG-01 §5 step 3, workspace setup (U07b). Each test confirms a new password
 // account through generateLink (no email sent, see sign-up.spec.ts), which
@@ -43,7 +44,7 @@ test("a Business sets up with a team size and lands on the dashboard (SU-AC-05, 
   await expectNoSeriousA11yIssues(page)
 
   await createButton(page).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
   await expect(page.getByText("Your workspace is ready")).toBeVisible()
 
   const { owned, memberships } = await workspacesOf(userId)
@@ -84,7 +85,7 @@ test("a Freelancer gets no team size, the name fills in, and a double click make
   await expect(page.getByLabel("Workspace name")).toHaveValue("Riya Desai")
 
   await createButton(page).dblclick()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 
   const { owned, memberships } = await workspacesOf(userId)
   expect(owned).toEqual([{ id: expect.any(String), name: "Riya Desai", kind: "freelancer", team_size_band: null }])
@@ -95,10 +96,7 @@ test("someone who leaves before setup comes back to it, then finishes (SU-AC-07)
   const { email, password, userId } = await startSetup(page, "resume")
   await page.context().clearCookies()
 
-  await page.goto("/auth/login")
-  await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Sign in", exact: true }).click()
+  await signInThroughUi(page, email, password)
   await expect(page).toHaveURL(/\/onboarding/)
 
   // Business with the team size skipped.
@@ -106,12 +104,12 @@ test("someone who leaves before setup comes back to it, then finishes (SU-AC-07)
   await page.getByRole("radio", { name: "Business" }).click()
   await page.getByLabel("Workspace name").fill("Kite Labs")
   await createButton(page).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
   expect((await workspacesOf(userId)).owned).toEqual([
     { id: expect.any(String), name: "Kite Labs", kind: "business", team_size_band: null },
   ])
 
   // Setup is done: the page now sends them to the dashboard.
   await page.goto("/onboarding")
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+\/dashboard/)
 })

@@ -1374,6 +1374,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Prompts.** a) sign-in and reset · b) landing, deep links, sign-out, no-workspace page. U08b switches `lib/auth/post-auth.ts` to `resolveLanding` (U06b), calls `set_last_workspace`, and shows the `no-access` notice ("You don't have access to that page") with an info tone.
 
+*As built (U08b, `docs/specs/U08b-landing-sign-out.md`): the landing lives in `modules/identity` (`resolvePostAuthPath`, `loadLanding`, `setLastWorkspace` in `server.ts`); `lib/auth/post-auth.ts` is gone (lib can't import modules). Pulled forward from U09 and U14 (founder, 2026-12-05): guarded placeholders at `/w/[handle]/(studio)/dashboard` (`requireMember`) and `/w/[handle]/portal` (`requireClient`), the `/w/[handle]` role redirect, and `/dashboard` as a redirect to the landing. The workspace pages call `set_last_workspace`. `/no-workspace` (SI-BR-11) is shown when the profile remembers a last workspace but no membership is left. Q-05 closed by ADR-0009: portal on paths, host-only sessions, custom domains later.*
+
 ---
 
 ### U09 — App shell, navigation and first-run dashboard
@@ -1382,7 +1384,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 **Goal.** The frame every studio page lives in, and a useful first screen for a new workspace.
 
 **Scope.**
-- `app/w/[handle]/(studio)/layout.tsx`: `requireMember`; the placeholder `app/(app)/dashboard/` moves to `app/w/[handle]/(studio)/dashboard/` and `/dashboard` redirects to the last workspace; sidebar per §4.4 built from **one navigation config** where each item declares its required roles and feature key; top bar with breadcrumbs; account menu with the workspace switcher (lists every membership; client memberships marked; switching sets the last workspace); mobile navigation in a sheet.
+- `app/w/[handle]/(studio)/layout.tsx`: `requireMember` and `set_last_workspace` (moved from the U08b placeholder page); the U08b placeholder `app/w/[handle]/(studio)/dashboard/` becomes the real dashboard (`/dashboard` already redirects to the landing); sidebar per §4.4 built from **one navigation config** where each item declares its required roles and feature key; top bar with breadcrumbs; account menu with the workspace switcher (lists every membership; client memberships marked; switching sets the last workspace); mobile navigation in a sheet.
 - One 404 page for unknown handles, workspaces you're not in and hidden records. Route error boundary with request ID.
 - Dashboard first-run: greeting and a **setup checklist** built from a registry. Each later unit registers its own item (business details and payment details in U12, first client in U13, first service in U21, first quotation in U23, invite your team in U11). An item is done when its data exists; nothing is stored as "checked".
 
@@ -1398,7 +1400,7 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Tests.** End-to-end: U09-AC-01–04; mobile navigation at 360 px; axe on the dashboard.
 
-**Prompts.** a) layout, navigation config, switcher, 404 and error pages · b) first-run dashboard and checklist registry. Prompt a also adds `app/w/[handle]/page.tsx`, which redirects each role to `workspaceLandingPath` (the guards send old handles there, U06b).
+**Prompts.** a) layout, navigation config, switcher, 404 and error pages · b) first-run dashboard and checklist registry. `app/w/[handle]/page.tsx` (role redirect) exists from U08b.
 
 ---
 
@@ -1555,6 +1557,7 @@ Builds `DataTable`, `FilterBar`, `RecordLink`, `ClientPicker`, `ContactPicker`. 
 - Client membership (`role = client`, `client_id`). Revoke access (removes the membership; the next request is a 404).
 - Per-client portal settings (show invoices, show progress, allow messages) on the client page.
 - Portal layout `/w/[handle]/portal`: `requireClient`; studio name, logo and brand colour (if entitled); phone-first navigation that shows only what the settings allow; a **portal page registry** later units add to.
+- Portal links in pages and emails come from one helper (`portalUrl(workspace, path)`), and portal pages never link to `/auth/*` or studio routes directly, so custom domains stay a later Proxy change (ADR-0009). Replaces the U08b portal placeholder and moves its `set_last_workspace` call into the layout.
 - Portal home: "Nothing needs you right now", the studio's contact details. Later units add "needs your attention" items.
 - Client policies on `clients` (own row) and `contacts` (own row).
 

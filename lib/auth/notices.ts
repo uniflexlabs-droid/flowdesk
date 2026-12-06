@@ -1,7 +1,8 @@
 import { APP_NAME } from "@/lib/brand"
 
-// One-time success messages passed through a redirect as ?notice=<key> and shown
-// as a toast by app/auth/_components/auth-notice.tsx.
+// One-time messages passed through a redirect as ?notice=<key> and shown as a
+// toast by app/auth/_components/auth-notice.tsx. Success unless NOTICE_TONES
+// says otherwise.
 
 export const NOTICES = {
   "email-confirmed": `Email confirmed. Welcome to ${APP_NAME}.`,
@@ -10,9 +11,18 @@ export const NOTICES = {
   "signed-out": "Signed out",
   "workspace-ready": "Your workspace is ready",
   "email-changed": "Email updated",
+  // PG-02 §4 row 3: a deep link the person can't open.
+  "no-access": "You don't have access to that page",
 } as const
 
 export type NoticeKey = keyof typeof NOTICES
+export type NoticeTone = "success" | "info"
+
+const NOTICE_TONES: Partial<Record<NoticeKey, NoticeTone>> = { "no-access": "info" }
+
+export function noticeTone(key: NoticeKey): NoticeTone {
+  return NOTICE_TONES[key] ?? "success"
+}
 
 export function isNoticeKey(value: unknown): value is NoticeKey {
   return typeof value === "string" && Object.hasOwn(NOTICES, value)

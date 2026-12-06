@@ -5,7 +5,9 @@
 
 const PROBE_ORIGIN = "http://flowdesk.invalid"
 
-export function safeNext(value: unknown, fallback = "/dashboard"): string {
+export function safeNext(value: unknown, fallback?: string): string
+export function safeNext(value: unknown, fallback: null): string | null
+export function safeNext(value: unknown, fallback: string | null = "/dashboard"): string | null {
   if (typeof value !== "string") return fallback
   const raw = value.trim()
 
