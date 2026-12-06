@@ -25,8 +25,24 @@ export {
 } from "./domain/workspace-setup"
 
 export {
+  NAV_ITEMS,
+  navItemForPath,
+  roleLabel,
+  visibleNavigation,
+  type NavFeature,
+  type NavGroup,
+  type NavGroupId,
+  type NavIcon,
+  type NavItem,
+  type NavigationInput,
+  type StaffRole,
+} from "./domain/navigation"
+
+export {
   SETUP_MESSAGES,
   setupFullName,
+  switchWorkspaceSchema,
+  type SwitchWorkspace,
   workspaceKindSchema,
   workspaceSetupSchema,
   type WorkspaceSetup,
