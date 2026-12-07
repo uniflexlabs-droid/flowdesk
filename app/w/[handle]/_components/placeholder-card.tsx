@@ -5,8 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { signOut } from "@/app/auth/actions"
 
 /**
- * The card on the two placeholder workspace pages (U08b): workspace name, who
- * is signed in, and Log out. U09 replaces the studio page, U14 the portal.
+ * The card on the portal placeholder (U08b): workspace name, who
+ * is signed in, and Sign out. U14 replaces it with the portal.
  */
 export function PlaceholderCard({ title, email }: { title: string; email: string | null }) {
   return (

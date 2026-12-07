@@ -42,3 +42,38 @@ export async function setLastWorkspaceRpc(supabase: Client, workspaceId: string)
   if (error) return { data: null, error }
   return { data: null, error: null }
 }
+
+export type MyWorkspace = {
+  workspaceId: string
+  handle: string
+  name: string
+  role: LandingMembership["role"]
+}
+
+/** The caller's workspaces for the switcher, by name (PG-02 §6); deleted ones left out. */
+export async function listMyWorkspaceRows(supabase: Client, userId: string): Promise<DataResult<MyWorkspace[]>> {
+  const { data, error } = await supabase
+    .from("workspace_members")
+    .select("workspace_id, role, workspaces!inner(handle, name, deleted_at)")
+    .eq("user_id", userId)
+    .is("workspaces.deleted_at", null)
+  if (error) return { data: null, error }
+  return {
+    data: data
+      .map((row) => ({
+        workspaceId: row.workspace_id,
+        handle: row.workspaces.handle,
+        name: row.workspaces.name,
+        role: row.role,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-IN") || a.handle.localeCompare(b.handle)),
+    error: null,
+  }
+}
+
+/** The caller's own name from their profile, or null. */
+export async function findFullName(supabase: Client, userId: string): Promise<DataResult<string | null>> {
+  const { data, error } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle()
+  if (error) return { data: null, error }
+  return { data: data?.full_name ?? null, error: null }
+}

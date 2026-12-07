@@ -1402,6 +1402,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Prompts.** a) layout, navigation config, switcher, 404 and error pages · b) first-run dashboard and checklist registry. `app/w/[handle]/page.tsx` (role redirect) exists from U08b.
 
+*As built (U09a, `docs/specs/U09a-app-shell.md`): the navigation config is `NAV_ITEMS` in `modules/identity/domain/navigation.ts` (`visibleNavigation`, `navItemForPath`). It lists every §4.4 item with its roles, feature key and building unit; an item stays hidden (`available: false`) until its unit ships the page and flips it (founder, 2026-12-06), so today every role sees Dashboard only. Dashboard includes Members until U18 (SH-02). The feature check is "allow" until U10 passes entitlements to `visibleNavigation`. The shell (sidebar, top bar, account menu, mobile sheet) lives in `modules/identity/components/`; the studio layout loads it once per request (`_shell/load-shell.ts`), sets the last workspace there, and every page still calls `requireMember` (layouts don't re-render on navigation). Switching is the `switchWorkspaceAction` server action → `switchWorkspace` use case (`workspace_switched`). One 404 at `app/not-found.tsx`; a 404 found after streaming starts keeps status 200 and the page's title (Next streaming). The studio error page shows the server error's digest, else the page load's request ID.*
+
 ---
 
 ### U10 — Plans and limits (entitlements)

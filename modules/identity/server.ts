@@ -13,3 +13,10 @@ export {
 export { loadLanding, type LoadLandingContext, type LoadedLanding } from "./application/load-landing"
 export { setLastWorkspace } from "./application/set-last-workspace"
 export { LANDING_RETRY_PATH, resolvePostAuthPath } from "./application/post-auth-path"
+export {
+  loadAccountMenu,
+  type AccountMenu,
+  type LoadAccountMenuContext,
+  type MyWorkspace,
+} from "./application/load-account-menu"
+export { switchWorkspace, type SwitchWorkspaceContext } from "./application/switch-workspace"

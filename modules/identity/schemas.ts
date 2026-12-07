@@ -62,3 +62,10 @@ export const workspaceSetupSchema = z
 
 export type WorkspaceSetupInput = z.input<typeof workspaceSetupSchema>
 export type WorkspaceSetup = z.output<typeof workspaceSetupSchema>
+
+/** The account menu's switch (PG-02 §6): only a handle; the role comes from the database. */
+export const switchWorkspaceSchema = z.object({
+  handle: z.string().trim().toLowerCase().min(3).max(40),
+})
+
+export type SwitchWorkspace = z.infer<typeof switchWorkspaceSchema>
