@@ -39,6 +39,20 @@ export {
 } from "./domain/navigation"
 
 export {
+  SETUP_ITEMS,
+  setupChecklist,
+  showSetupChecklist,
+  visibleSetupItems,
+  type SetupChecklist,
+  type SetupChecklistItem,
+  type SetupItem,
+  type SetupItemId,
+  type VisibleSetupInput,
+} from "./domain/setup-checklist"
+
+export { firstName, greeting, type Greeting } from "./domain/greeting"
+
+export {
   SETUP_MESSAGES,
   setupFullName,
   switchWorkspaceSchema,
