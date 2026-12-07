@@ -40,7 +40,7 @@ test("an Owner lands on the dashboard (SI-AC-02)", async ({ page }) => {
   const owner = await createOwnerAccount("land-owner")
   await signIn(page, owner.email, owner.password)
   await expect(page).toHaveURL(exactly(`/w/${owner.handle}/dashboard`))
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   await expect(await accountMenuTrigger(page)).toBeVisible()
   // The title streams in with the per-request part of the page.
   await expect(page).toHaveTitle(/Dashboard/)

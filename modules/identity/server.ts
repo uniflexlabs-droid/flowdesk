@@ -20,3 +20,10 @@ export {
   type MyWorkspace,
 } from "./application/load-account-menu"
 export { switchWorkspace, type SwitchWorkspaceContext } from "./application/switch-workspace"
+export {
+  SETUP_CHECKS,
+  loadSetupChecklist,
+  type LoadSetupChecklistContext,
+  type SetupCheck,
+  type SetupCheckContext,
+} from "./application/load-setup-checklist"
