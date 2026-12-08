@@ -36,7 +36,14 @@ describe("createWorkspace", () => {
     const profile = await admin.from("profiles").select("full_name").eq("id", user.userId).single()
     expect(profile.data?.full_name).toBe("Asha  Rao")
 
-    expect(track).toHaveBeenCalledTimes(1)
+    expect(track).toHaveBeenCalledTimes(2)
+    expect(track).toHaveBeenCalledWith("trial_started", {
+      workspaceId: first.data.workspaceId,
+      userId: user.userId,
+      requestId: "req-uc-1",
+      plan: "studio",
+      trial_ends_at: expect.any(String),
+    })
     expect(track).toHaveBeenCalledWith("workspace_created", {
       workspaceId: first.data.workspaceId,
       userId: user.userId,
@@ -48,7 +55,7 @@ describe("createWorkspace", () => {
     // A retry (double click, lost response) returns the same workspace, no new event.
     const again = await createWorkspace(ctx, setup({ kind: "freelancer", workspaceName: "Second try" }))
     expect(again).toEqual({ ok: true, data: { workspaceId: first.data.workspaceId, created: false } })
-    expect(track).toHaveBeenCalledTimes(1)
+    expect(track).toHaveBeenCalledTimes(2)
     const owned = await admin.from("workspaces").select("id").eq("created_by", user.userId)
     expect(owned.data).toHaveLength(1)
   })
@@ -64,6 +71,7 @@ describe("createWorkspace", () => {
     const workspace = await adminClient().from("workspaces").select("kind, team_size_band").eq("id", result.data.workspaceId).single()
     expect(workspace.data).toEqual({ kind: "freelancer", team_size_band: null })
     expect(track).toHaveBeenCalledWith("workspace_created", expect.not.objectContaining({ team_size_band: expect.anything() }))
+    expect(track).toHaveBeenCalledWith("trial_started", expect.objectContaining({ plan: "solo" }))
   })
 
   it("turns a name the database refuses into a field error, and saves nothing", async () => {

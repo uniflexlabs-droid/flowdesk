@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { adminClient, cleanup, createTestInvitation, createTestUser, type TestUser } from "../fixtures/factories"
+import {
+  adminClient,
+  cleanup,
+  createTestInvitation,
+  createTestUser,
+  createTestWorkspace,
+  setTestPlan,
+  type TestUser,
+} from "../fixtures/factories"
 import { actors, type Actors } from "./helpers"
 
 // accept_invitation (U06, ID-03, SI-BR-01, SI-BR-05–07, SI-AC-08, SI-AC-11).
@@ -16,6 +24,9 @@ let staleUser: TestUser | undefined
 
 beforeAll(async () => {
   a = await actors()
+  // Room for every member this file adds: a Business workspace trials Studio
+  // (5 seats) and the actors already use 3. Seat limits are tested below.
+  await setTestPlan(a.workspaceId, "agency")
 }, 60_000)
 
 afterAll(async () => {
@@ -183,5 +194,53 @@ describe("accept_invitation", () => {
     const { data, error } = await a.anon.rpc("accept_invitation", { p_token: "x".repeat(43) })
     expect(data).toBeNull()
     expect(error?.code).toBe(PERMISSION_DENIED)
+  })
+})
+
+describe("accept_invitation seat check (ID-03, U10)", () => {
+  const NO_SEATS = "53400"
+
+  it("refuses a member invite when the seats are full, accepts a client invite, and works again with a free seat", async () => {
+    // A Freelancer workspace trials Solo: one seat, which the Owner uses.
+    const owner = await createTestUser("seat-owner")
+    const workspaceId = await createTestWorkspace(owner, "freelancer")
+    const joiner = await createTestUser("seat-joiner")
+    const client = await createTestUser("seat-client")
+
+    const memberInvite = await createTestInvitation(workspaceId, { kind: "member", email: joiner.email, role: "member" })
+    const refused = await joiner.client.rpc("accept_invitation", { p_token: memberInvite.token })
+    expect(refused.data).toBeNull()
+    expect(refused.error?.code).toBe(NO_SEATS)
+    const none = await adminClient()
+      .from("workspace_members")
+      .select("user_id")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", joiner.userId)
+    expect(none.data).toEqual([])
+    const still = await adminClient()
+      .from("invitations")
+      .select("status")
+      .eq("workspace_id", workspaceId)
+      .eq("id", memberInvite.id)
+      .single()
+    expect(still.data?.status).toBe("pending")
+
+    // Clients never use a seat.
+    const clientInvite = await createTestInvitation(workspaceId, { kind: "client", email: client.email, role: "client" })
+    const joinedAsClient = await client.client.rpc("accept_invitation", { p_token: clientInvite.token })
+    expect(joinedAsClient.error).toBeNull()
+    expect(joinedAsClient.data).toEqual([{ workspace_id: workspaceId, role: "client" }])
+
+    // Studio has 5 seats: the same invite now works.
+    await setTestPlan(workspaceId, "studio")
+    const accepted = await joiner.client.rpc("accept_invitation", { p_token: memberInvite.token })
+    expect(accepted.error).toBeNull()
+    expect(accepted.data).toEqual([{ workspace_id: workspaceId, role: "member" }])
+
+    // A repeat by the same person returns the membership, without a seat check.
+    await setTestPlan(workspaceId, "free")
+    const repeat = await joiner.client.rpc("accept_invitation", { p_token: memberInvite.token })
+    expect(repeat.error).toBeNull()
+    expect(repeat.data).toEqual([{ workspace_id: workspaceId, role: "member" }])
   })
 })

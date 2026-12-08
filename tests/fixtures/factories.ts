@@ -196,6 +196,78 @@ export async function createTestInvitation(
   return { id: data.id, token }
 }
 
+/**
+ * Puts a workspace on a plan by key through set_workspace_plan (secret key),
+ * the way the beta admin script will (EN-04). Plan keys are seed data.
+ */
+export async function setTestPlan(
+  workspaceId: string,
+  planKey: "free" | "solo" | "studio" | "agency",
+  { status = "active", trialEndsAt }: { status?: "trialing" | "active" | "past_due" | "free"; trialEndsAt?: Date } = {},
+): Promise<string> {
+  const { data, error } = await adminClient().rpc("set_workspace_plan", {
+    p_workspace_id: workspaceId,
+    p_plan_key: planKey,
+    p_status: status,
+    ...(trialEndsAt ? { p_trial_ends_at: trialEndsAt.toISOString() } : {}),
+  })
+  if (error) throw new Error(`Could not set the plan: ${error.code} ${error.message}`)
+  return data
+}
+
+/** An add-on row (bought in U46; granted by hand before). */
+export async function addTestAddon(
+  workspaceId: string,
+  featureKey: string,
+  quantity: number,
+  { startsAt, expiresAt }: { startsAt?: Date; expiresAt?: Date } = {},
+): Promise<string> {
+  const { data, error } = await adminClient()
+    .from("addons")
+    .insert({
+      workspace_id: workspaceId,
+      feature_key: featureKey,
+      quantity,
+      source: "grant",
+      ...(startsAt ? { starts_at: startsAt.toISOString() } : {}),
+      ...(expiresAt ? { expires_at: expiresAt.toISOString() } : {}),
+    })
+    .select("id")
+    .single()
+  if (error) throw new Error(`Could not add the add-on: ${error.code} ${error.message}`)
+  return data.id
+}
+
+/** A support override for one feature; replaces any earlier one for that feature. */
+export async function addTestOverride(
+  workspaceId: string,
+  featureKey: string,
+  { enabled, limitValue, expiresAt, reason = "Test override" }: {
+    enabled?: boolean
+    limitValue?: number
+    expiresAt?: Date
+    reason?: string
+  },
+): Promise<string> {
+  const { data, error } = await adminClient()
+    .from("entitlement_overrides")
+    .upsert(
+      {
+        workspace_id: workspaceId,
+        feature_key: featureKey,
+        enabled: enabled ?? null,
+        limit_value: limitValue ?? null,
+        expires_at: expiresAt?.toISOString() ?? null,
+        reason,
+      },
+      { onConflict: "workspace_id,feature_key" },
+    )
+    .select("id")
+    .single()
+  if (error) throw new Error(`Could not add the override: ${error.code} ${error.message}`)
+  return data.id
+}
+
 /** Deletes this run's workspaces (their rows cascade) and then its users. */
 export async function cleanup(): Promise<void> {
   const admin = adminClient()

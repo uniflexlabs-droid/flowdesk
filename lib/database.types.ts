@@ -39,6 +39,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      addons: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          feature_key: string
+          id: string
+          quantity: number
+          source: string
+          starts_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          feature_key: string
+          id?: string
+          quantity: number
+          source: string
+          starts_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          feature_key?: string
+          id?: string
+          quantity?: number
+          source?: string
+          starts_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "addons_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -77,6 +119,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entitlement_overrides: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          enabled: boolean | null
+          expires_at: string | null
+          feature_key: string
+          id: string
+          limit_value: number | null
+          reason: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean | null
+          expires_at?: string | null
+          feature_key: string
+          id?: string
+          limit_value?: number | null
+          reason: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean | null
+          expires_at?: string | null
+          feature_key?: string
+          id?: string
+          limit_value?: number | null
+          reason?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entitlement_overrides_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -207,6 +294,60 @@ export type Database = {
           window_start?: string
         }
         Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          ended_at: string | null
+          founding_member: boolean
+          id: string
+          plan_version_id: string
+          started_at: string
+          status: string
+          trial_ends_at: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          ended_at?: string | null
+          founding_member?: boolean
+          id?: string
+          plan_version_id: string
+          started_at?: string
+          status: string
+          trial_ends_at?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          ended_at?: string | null
+          founding_member?: boolean
+          id?: string
+          plan_version_id?: string
+          started_at?: string
+          status?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       workspace_handle_history: {
         Row: {
@@ -345,6 +486,15 @@ export type Database = {
         }
         Returns: string
       }
+      lapse_expired_trials: {
+        Args: { p_now?: string }
+        Returns: {
+          moved_to_plan_key: string
+          owner_user_id: string
+          plan_name: string
+          workspace_id: string
+        }[]
+      }
       rate_limit_hit: {
         Args: { p_key: string; p_max_hits: number; p_window_seconds: number }
         Returns: boolean
@@ -353,9 +503,49 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: undefined
       }
+      set_plan_feature: {
+        Args: {
+          p_enabled: boolean
+          p_feature_key: string
+          p_limit_value?: number
+          p_plan_key: string
+        }
+        Returns: undefined
+      }
+      set_workspace_plan: {
+        Args: {
+          p_plan_key: string
+          p_status?: string
+          p_trial_ends_at?: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
       tables_without_rls: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      workspace_entitlements: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          enabled: boolean
+          key: string
+          kind: string
+          limit_value: number
+          unit: string
+          used: number
+        }[]
+      }
+      workspace_plan: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          current_period_end: string
+          founding_member: boolean
+          plan_key: string
+          plan_name: string
+          status: string
+          trial_ends_at: string
+        }[]
       }
       write_audit: {
         Args: {
