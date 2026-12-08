@@ -1,7 +1,7 @@
 # STATE
 Where the build is. Read at the start of every session, with mvp-plan §0–§1 and `git log -5`. Keep under 60 lines.
 
-**Current unit:** U10a built on branch `u10a-entitlements` (PR to open). **Next:** U10b (TypeScript API, banners, Settings › Plan, plan-name CI check, `pnpm admin:set-plan`).
+**Current unit:** U10a merged in PR #19; sign-in redirect fix on `fix-sign-in-redirect`. **Next:** U10b (TypeScript API, banners, Settings › Plan, plan-name CI check, `pnpm admin:set-plan`).
 **Work orders need review:** yes. Show each `docs/specs/` work order and wait for "go".
 
 ## Unit status
@@ -18,7 +18,7 @@ Where the build is. Read at the start of every session, with mvp-plan §0–§1 
 | U07 | Done | U07a merged in PR #12, U07b in PR #13: `/onboarding` with Your name, type (no default), 2–60 workspace name, Business-only team size; `createWorkspace` use case in `modules/identity/server.ts`, `workspace_created`. Migration `u07_workspace_name_60` on DEV |
 | U08 | Done | U08a merged in PR #14, U08b in PR #15: one sign-in page (no role switch), PG-02 §8 copy, app limits on password sign-in (`signin`: 10/email, 30/IP per 15 min) and reset, `signed_in` (`lib/auth/signed-in.ts`), expired reset link → new reset link, Google failure → `/auth/login?error=oauth`. 30-day session inactivity (SI-AS-02) in `supabase/config.toml`, on hosted projects at the beta gate (paid plan; DEV keeps the default). U08b (`docs/specs/U08b-landing-sign-out.md`): every sign-in lands through `resolvePostAuthPath` in `modules/identity/server.ts`; guarded placeholders `/w/[handle]/(studio)/dashboard` and `/w/[handle]/portal`, `/w/[handle]` role redirect, `/dashboard` redirects to the landing, `/no-workspace`, `no-access` info notice |
 | U09 | Done | U09a merged in PR #17 (`docs/specs/U09a-app-shell.md`): studio layout, `NAV_ITEMS` config (items hidden until their unit builds the page), sidebar, top bar with breadcrumb, account menu with switcher and Log out, mobile sheet, one 404 (`app/not-found.tsx`), studio error page. U09b merged in PR #18 (`docs/specs/U09b-dashboard-checklist.md`): greeting and `SETUP_ITEMS` checklist registry; items hidden until their unit adds the page and done check (U11–U23), so the checklist first shows in U12 |
-| U10 | In progress | U10a built (`docs/specs/U10a-entitlements-data.md`): migration `u10_entitlements` on DEV, catalogue in `private`, `workspace_entitlements`, `workspace_plan`, trial trigger, `lapse_expired_trials` + daily job and `trial-ended` email, seat check in `accept_invitation`, `trial_started`. U10b next |
+| U10 | In progress | U10a merged in PR #19 (`docs/specs/U10a-entitlements-data.md`): migration `u10_entitlements` on DEV, catalogue in `private`, `workspace_entitlements`, `workspace_plan`, trial trigger, `lapse_expired_trials` + daily job and `trial-ended` email, seat check in `accept_invitation`, `trial_started`. U10b next |
 | U11–U47 | Not started | U14 replaces the portal placeholder. U11, U12, U13, U21, U23 each flip their setup checklist item and add its done check |
 
 ## Decisions since the plan
