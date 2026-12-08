@@ -1,4 +1,4 @@
-import { Body, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components"
+import { Body, Button, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components"
 import type { ReactNode } from "react"
 
 import { APP_NAME, COMPANY_NAME } from "@/lib/brand"
@@ -50,4 +50,28 @@ export function EmailLayout({ preview, studioName, children }: EmailLayoutProps)
 /** Body paragraph in the layout's type scale. */
 export function EmailText({ children }: { children: ReactNode }) {
   return <Text style={{ margin: "0 0 16px", fontSize: "14px", lineHeight: "22px", color: t.ink }}>{children}</Text>
+}
+
+/** The one call to action, as a pill button (matches supabase/templates/*.html). */
+export function EmailButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Section style={{ margin: "8px 0 16px" }}>
+      <Button
+        href={href}
+        style={{
+          display: "inline-block",
+          padding: "12px 22px",
+          fontSize: "14px",
+          lineHeight: "20px",
+          fontWeight: 600,
+          color: t.surface,
+          backgroundColor: t.ink,
+          textDecoration: "none",
+          borderRadius: t.radiusPill,
+        }}
+      >
+        {children}
+      </Button>
+    </Section>
+  )
 }

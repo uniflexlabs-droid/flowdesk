@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { track } from "@/lib/analytics"
 import type { Database } from "@/lib/database.types"
 import { logger } from "@/lib/logger"
+import { readWorkspacePlan } from "@/modules/entitlements/server"
 import { err, ok, toInternal, type Result } from "@/lib/result"
 
 import { createWorkspaceRpc, findAnyMembership } from "../data/workspaces"
@@ -72,6 +73,7 @@ export async function createWorkspace(
       kind: input.kind,
       ...(input.teamSizeBand ? { team_size_band: input.teamSizeBand } : {}),
     })
+    await trackTrialStarted(supabase, created.data, userId, requestId)
     return ok({ workspaceId: created.data, created: true })
   } catch (error) {
     // Logs it with the request ID; the user sees the PG-01 §8 copy.
@@ -83,4 +85,36 @@ export async function createWorkspace(
 function failed(error: { code?: string }, requestId: string, context: string) {
   logger.error("unexpected_error", { requestId, context, code: error.code ?? null })
   return err("INTERNAL", requestId, { message: CREATE_FAILED_MESSAGE })
+}
+
+/**
+ * The trial a new workspace gets from the database trigger (EN-01). Analytics
+ * only: a failed read is logged and never fails the creation.
+ */
+async function trackTrialStarted(
+  supabase: CreateWorkspaceContext["supabase"],
+  workspaceId: string,
+  userId: string,
+  requestId: string,
+): Promise<void> {
+  try {
+    const plan = await readWorkspacePlan(supabase, workspaceId)
+    if (plan.error || !plan.data || plan.data.status !== "trialing") {
+      logger.warn("identity.createWorkspace.trial_not_found", { requestId, workspaceId, code: plan.error?.code ?? null })
+      return
+    }
+    await track("trial_started", {
+      workspaceId,
+      userId,
+      requestId,
+      plan: plan.data.planKey,
+      trial_ends_at: plan.data.trialEndsAt,
+    })
+  } catch (error) {
+    logger.warn("identity.createWorkspace.trial_not_found", {
+      requestId,
+      workspaceId,
+      errorMessage: error instanceof Error ? error.message : String(error),
+    })
+  }
 }

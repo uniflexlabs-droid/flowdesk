@@ -16,7 +16,7 @@ Sources: mvp-plan §3.1 (conventions), §3.2 (tenant isolation), §5.3 (test mat
 ## Each table
 
 - [ ] `id uuid primary key default gen_random_uuid()`; plural `snake_case` name; foreign keys `<entity>_id`.
-- [ ] `workspace_id uuid not null references public.workspaces (id) on delete cascade` (recorded exceptions: `profiles`, ADR-0003, and `rate_limits`, U04; any other needs the founder's approval).
+- [ ] `workspace_id uuid not null references public.workspaces (id) on delete cascade` (recorded exceptions: `profiles`, ADR-0003; `rate_limits`, U04; `private.reserved_handles`, U06; the plan catalogue in `private`, U10; any other needs the founder's approval).
 - [ ] Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)` so a row can't point across workspaces.
 - [ ] `client_id` on every record a client can see, set once.
 - [ ] `created_at`, `updated_at` (shared trigger), `created_by`.

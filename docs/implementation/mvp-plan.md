@@ -539,7 +539,7 @@ The exact columns are written in each unit's migration. This section sets the co
 |---|---|
 | Names | Tables `snake_case`, plural (`invoice_lines`). Columns `snake_case`. Foreign keys `<entity>_id` |
 | IDs | `id uuid primary key default gen_random_uuid()` |
-| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces), `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) and `private.reserved_handles` (global seed list in schema `private`, unreachable through the API; U06) |
+| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces), `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) `private.reserved_handles` (global seed list in schema `private`, unreachable through the API; U06) and the plan catalogue `private.features`, `plans`, `plan_versions`, `plan_features` (global, read only through the entitlement functions; U10) |
 | Same-tenant references | Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)`. A row can never point at another workspace's row |
 | Client column | Records a client can see carry `client_id` directly (projects, quotations, contracts, scopes, invoices, credit notes, files, threads), set once and checked against the parent. This keeps client policies simple and fast |
 | Timestamps | `created_at timestamptz not null default now()`, `updated_at` maintained by a shared trigger, `created_by uuid` |
@@ -1429,11 +1429,13 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 - U10-AC-03 A trial ending moves the workspace to Free and the Owner is told.
 - U10-AC-04 No TypeScript file mentions a plan name (lint or grep check in CI).
 
-**Tests.** Unit: effective entitlement = plan + add-ons + overrides. Database: function results per plan; trial trigger; policies (Owner reads, Admin reads, others none). Integration: lapse job. End-to-end: plan page shows usage.
+**Tests.** Database (the rule lives once, in SQL): effective entitlement = plan + add-ons + overrides. Database: function results per plan; trial trigger; policies (Owner reads, Admin reads, others none). Integration: lapse job. End-to-end: plan page shows usage.
 
 **Analytics.** `trial_started`, `trial_ended` (moved_to).
 
 **Prompts.** a) tables, seed, functions, lapse job · b) TypeScript API, banners, plan page, admin script.
+
+*As built (U10a, `docs/specs/U10a-entitlements-data.md`): Free is kept (PR-Q-2, founder 2026-12-08); prices and limits are seed data. The catalogue lives in schema `private` (fourth recorded exception to the tenant column, founder 2026-12-08). The rule is `private.effective_entitlements`: an add-on adds to a finite limit, an unexpired override replaces what it sets. The app reads `workspace_entitlements(ws)` (staff; no plan name or price) and `workspace_plan(ws)` (Owner, Admin). New workspaces trial the plan with `trial_for_kind` = their kind; `lapse_expired_trials` moves them to the `is_fallback` plan. `set_workspace_plan` and `set_plan_feature` are secret-key only, for the admin script and tests. `accept_invitation` refuses a member invite with `53400` when seats are full. `private.usage` counts seats; active clients, storage and custom fields return 0 until U13, U34 and U42 replace it. The lapse job is `lib/jobs/lapse-trials.ts` (02:00 IST), email `trial-ended`.*
 
 ---
 
