@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 
+import { PATH_HEADER } from "@/lib/auth/handle-path"
 import { updateSession } from "@/lib/middleware"
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id"
 
@@ -14,6 +15,10 @@ import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id"
 export async function proxy(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER))
   request.headers.set(REQUEST_ID_HEADER, requestId)
+  // The path and query, so a guard that finds an old workspace handle can
+  // send the visitor to the same page under the new one (U12-AC-02). Always
+  // overwritten: a value sent by the browser is never trusted.
+  request.headers.set(PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search)
 
   const response = await updateSession(request)
   response.headers.set(REQUEST_ID_HEADER, requestId)
