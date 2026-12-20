@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   SETUP_MESSAGES,
   TEAM_MESSAGES,
+  acceptInviteSchema,
   inviteMemberSchema,
   inviteTokenSchema,
   resendInviteSchema,
@@ -130,5 +131,13 @@ describe("team action schemas", () => {
     expect(inviteTokenSchema.safeParse({ token: "a".repeat(43) }).success).toBe(true)
     expect(inviteTokenSchema.safeParse({ token: "short" }).success).toBe(false)
     expect(inviteTokenSchema.safeParse({ token: `${"a".repeat(40)}/..` }).success).toBe(false)
+  })
+
+  it("accepting takes the token and an optional trimmed name, and drops a role (SI-AC-11)", () => {
+    const token = "a".repeat(43)
+    expect(acceptInviteSchema.parse({ token, role: "admin", workspaceId: "x" })).toEqual({ token })
+    expect(acceptInviteSchema.parse({ token, fullName: "  Asha Rao " })).toEqual({ token, fullName: "Asha Rao" })
+    expect(acceptInviteSchema.safeParse({ token, fullName: "" }).success).toBe(false)
+    expect(acceptInviteSchema.safeParse({ token, fullName: "a".repeat(81) }).success).toBe(false)
   })
 })

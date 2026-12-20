@@ -17,10 +17,13 @@ import { EmailCodeRequest } from "./email-code-request"
 import { FormAlert } from "./form-alert"
 import { FormField } from "./form-field"
 import { GoogleButton } from "./google-button"
+import type { InvitedSignIn } from "./invited-email"
 import { PasswordField } from "./password-field"
 import { ResendButton } from "./resend-button"
 import { SubmitButton } from "./submit-button"
 import { useAuthSubmit, type FormBanner } from "./use-auth-submit"
+
+export const INVITED_HINT = "This invite is for this email."
 
 /**
  * One sign-in page for owners, admins, members and clients (PG-02 §3). There
@@ -28,10 +31,13 @@ import { useAuthSubmit, type FormBanner } from "./use-auth-submit"
  */
 export function LoginForm({
   next,
+  invited,
   sessionExpired,
   oauthFailed,
 }: {
   next?: string
+  /** Signing in to accept an invite: its email, locked (PG-02 §5.3). */
+  invited?: InvitedSignIn
   sessionExpired?: boolean
   oauthFailed?: boolean
 }) {
@@ -41,7 +47,7 @@ export function LoginForm({
     resolver: zodResolver(signInSchema),
     mode: "onTouched",
     reValidateMode: "onChange",
-    defaultValues: { email: "", password: "", next },
+    defaultValues: { email: invited?.email ?? "", password: "", next },
   })
   const submit = useAuthSubmit(form, signInWithPassword)
   const busy = submit.pending || linkPending
@@ -93,7 +99,8 @@ export function LoginForm({
           autoCapitalize="none"
           spellCheck={false}
           placeholder="name@company.in"
-          readOnly={busy}
+          readOnly={busy || Boolean(invited)}
+          hint={invited ? INVITED_HINT : undefined}
         />
 
         <PasswordField
@@ -109,7 +116,7 @@ export function LoginForm({
 
       <Divider />
       <div className="grid gap-3">
-        <GoogleButton next={next} disabled={busy} />
+        <GoogleButton next={invited?.googleNext ?? next} disabled={busy} />
         <EmailCodeRequest
           getValidEmail={async () => {
             form.clearErrors()

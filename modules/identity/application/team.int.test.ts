@@ -216,6 +216,65 @@ describe("acceptInvite and previewInvite", () => {
   })
 })
 
+describe("acceptInvite with a name, and loadInvitePage (U11c)", () => {
+  const profileName = async (user: TestUser) =>
+    (await user.client.from("profiles").select("full_name").eq("id", user.userId).single()).data?.full_name ?? null
+
+  it("saves a new invitee's name once, never over one they have, and a retry joins once", async () => {
+    const joiner = await createTestUser("int-named")
+    expect(await profileName(joiner)).toBeNull()
+    const invited = await team.inviteMember(ctx(owner), { name: "Typed by owner", email: joiner.email, jobTitle: null, role: "member" })
+    if (!invited.ok) throw new Error("invite failed")
+    const token = tokenFrom(String(queued.events[0]?.props.inviteUrl))
+    const page = { supabase: joiner.client, ip: `10.${n}.1.1`, requestId: "req-u11-int" }
+
+    // Before joining: the Accept screen, asking for a name.
+    expect(await team.loadInvitePage(page, { token })).toMatchObject({
+      ok: true,
+      data: { screen: "accept", needsName: true, invite: { email: joiner.email, role: "member", kind: "member" } },
+    })
+
+    const as = { supabase: joiner.client, userId: joiner.userId, requestId: "req-u11-int" }
+    const first = await team.acceptInvite(as, { token, fullName: "Asha Rao" })
+    expect(first).toMatchObject({ ok: true, data: { workspaceId, role: "member" } })
+    expect(await profileName(joiner)).toBe("Asha Rao")
+
+    // A retry (SI-AC-08) with another name changes neither the name nor the membership.
+    const again = await team.acceptInvite(as, { token, fullName: "Someone Else" })
+    expect(again).toEqual(first)
+    expect(await profileName(joiner)).toBe("Asha Rao")
+
+    // Afterwards the link goes to the landing page (SI-BR-05).
+    expect(await team.loadInvitePage(page, { token })).toEqual({
+      ok: true,
+      data: { screen: "redirect", path: first.ok ? first.data.path : "" },
+    })
+  })
+
+  it("shows the signed-out, wrong-account and unusable screens", async () => {
+    const intended = await createTestAccount("int-page-intended")
+    const wrong = await createTestUser("int-page-wrong")
+    const invited = await team.inviteMember(ctx(owner), { name: "X", email: intended.email, jobTitle: null, role: "admin" })
+    if (!invited.ok) throw new Error("invite failed")
+    const token = tokenFrom(String(queued.events[0]?.props.inviteUrl))
+    const page = (supabase: TestUser["client"]) => ({ supabase, ip: `10.${n}.2.1`, requestId: "req-u11-int" })
+
+    expect(await team.loadInvitePage(page(anonymousClient()), { token })).toMatchObject({
+      ok: true,
+      data: { screen: "signed-out", invite: { email: intended.email, role: "admin" } },
+    })
+    const asWrong = await team.loadInvitePage(page(wrong.client), { token }, { viaGoogle: true })
+    expect(asWrong).toMatchObject({ ok: true, data: { screen: "wrong-account", viaGoogle: true } })
+    // PG-02 §9: the other account sees the address masked, never whole.
+    expect(JSON.stringify(asWrong)).not.toContain(intended.email)
+
+    expect(await team.loadInvitePage(page(anonymousClient()), { token: "x".repeat(43) })).toEqual({
+      ok: true,
+      data: { screen: "unusable" },
+    })
+  })
+})
+
 describe("team members", () => {
   it("lists the team, invites and seats; removing a member tracks member_removed", async () => {
     const person = await createTestAccount("int-remove")

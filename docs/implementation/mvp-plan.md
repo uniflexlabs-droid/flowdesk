@@ -1469,6 +1469,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 *As built (U11b, `docs/specs/U11b-team-settings.md`): Settings › Team at `/w/<handle>/settings/team`, before the Settings navigation (U12), reached from the account menu's "Invite members" (`?invite=1` opens the sheet) and the "Invite your team" checklist item (done when anyone besides the Owner is on the team or invited). Members see the list read-only; Freelancers see "Switch to Business to add your team" with no link until U12. At the seat cap the Owner sees "Contact us during beta to add a seat." with the Plan link, until U46. An invite saved without its email (EXTERNAL) closes the sheet and points to Resend or Copy new link. `ConfirmDialog` gained a controlled mode for menu items. End-to-end runs start the Inngest dev server next to the test build (`INNGEST_DEV=1`, `EMAIL_TRANSPORT=capture`), so app email lands in `tests/.outbox/` (founder, 2026-12-20).*
 
+*As built (U11c, `docs/specs/U11c-invite-page.md`): `/invite/[token]` is public in Proxy, and `loadInvitePage` picks its screen with `inviteScreen`. The screens: unusable (one for unknown, cancelled and expired, not naming the workspace), on to the landing page (used or already a member), signed out (locked email, email link, Google, password sign-in or sign-up, with no "account exists?" check), Accept (name asked only when the profile has none, empty field: founder, 2026-12-20), and wrong account (masked email, Google wording after `?via=google`, "Sign out and continue"). Login and sign-up lock the invited email when `next` is a live invite, reading it from the database. `acceptInvite` saves a missing name first. No migration.*
+
 ---
 
 ### U12 — Settings

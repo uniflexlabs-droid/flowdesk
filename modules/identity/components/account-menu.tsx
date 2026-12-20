@@ -3,7 +3,6 @@
 import { useTransition } from "react"
 import Link from "next/link"
 import { CheckIcon, ChevronsUpDownIcon, LogOutIcon, UserPlusIcon } from "lucide-react"
-import { cn } from "cn"
 import { toast } from "sonner"
 
 import {
@@ -19,6 +18,7 @@ import type { Result } from "@/lib/result"
 
 import type { WorkspaceRole } from "../domain/landing"
 import { roleLabel } from "../domain/navigation"
+import { WorkspaceMark } from "./workspace-mark"
 
 // Account menu with the workspace switcher (PG-02 §6, DESIGN.md 3 item 6):
 // who is signed in, every workspace they belong to (client memberships marked),
@@ -41,27 +41,9 @@ export type AccountMenuProps = {
   onNavigate?: () => void
 }
 
-function initial(name: string): string {
-  return (name.trim()[0] ?? "?").toUpperCase()
-}
-
 /** "Owner", "Admin", "Member"; a client membership reads as the studio's portal. */
 function membershipLabel(role: WorkspaceRole): string {
   return role === "client" ? "Client portal" : roleLabel(role)
-}
-
-function WorkspaceMark({ name, className }: { name: string; className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "grid size-7.5 shrink-0 place-items-center rounded-input bg-lilac text-sm font-bold text-ink",
-        className,
-      )}
-    >
-      {initial(name)}
-    </span>
-  )
 }
 
 export function AccountMenu({

@@ -43,4 +43,10 @@ export { removeMember } from "./application/remove-member"
 export { transferOwnership } from "./application/transfer-ownership"
 export { loadTeam, type PendingInvite, type Team, type TeamMember } from "./application/load-team"
 export { INVITE_PEEK_LIMIT, previewInvite, type InvitePreview } from "./application/preview-invite"
+export {
+  loadInvitePage,
+  type InviteDetails,
+  type InvitePage,
+  type LoadInvitePageContext,
+} from "./application/load-invite-page"
 export { acceptInvite, type AcceptInviteContext, type AcceptInviteOutput } from "./application/accept-invite"
