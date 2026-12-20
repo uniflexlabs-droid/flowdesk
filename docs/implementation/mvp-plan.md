@@ -1463,9 +1463,11 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Analytics.** `invite_sent` (kind, role, channel), `invite_accepted` (kind, role, days since sent), `member_removed`.
 
-**Prompts.** a) use cases, policies, email, tests · b) Team settings and invite pages.
+**Prompts.** a) use cases, policies, email, tests · b) Team settings · c) invite page and sign-in with the invited email locked (split from b, 2026-12-20: about 35 files together).
 
 *As built (U11a, `docs/specs/U11a-team-invites-data.md`): every team write is a trusted database function (`invite_member`, `resend_invitation`, `cancel_invitation`, `update_member`, `remove_member`, `transfer_ownership`), each deciding TM-01/TM-02/SI-D-05 itself and writing its audit row in the same transaction; `invitations` still has no write grants. `invite_member` resends a pending invite for the same email (SI-BR-04) and takes the seat lock shared with `accept_invitation`. Tokens are made in the database and returned once; only the hash is stored, so "Copy link" makes a new link like resend, without email (founder, 2026-12-20). `team_members` gives staff the list with emails; `peek_invitation` (also `anon`) is the invite page's lookup. Transfer refuses an Admin who owns another workspace (SU-BR-08). U11-AC-03's delete half waits for U12.*
+
+*As built (U11b, `docs/specs/U11b-team-settings.md`): Settings › Team at `/w/<handle>/settings/team`, before the Settings navigation (U12), reached from the account menu's "Invite members" (`?invite=1` opens the sheet) and the "Invite your team" checklist item (done when anyone besides the Owner is on the team or invited). Members see the list read-only; Freelancers see "Switch to Business to add your team" with no link until U12. At the seat cap the Owner sees "Contact us during beta to add a seat." with the Plan link, until U46. An invite saved without its email (EXTERNAL) closes the sheet and points to Resend or Copy new link. `ConfirmDialog` gained a controlled mode for menu items. End-to-end runs start the Inngest dev server next to the test build (`INNGEST_DEV=1`, `EMAIL_TRANSPORT=capture`), so app email lands in `tests/.outbox/` (founder, 2026-12-20).*
 
 ---
 

@@ -23,7 +23,7 @@ Node `>=26`, pnpm 12.
 | `pnpm test` | Unit and component tests (Vitest) |
 | `pnpm test:int` | Integration tests against DEV: use cases and jobs (`modules/*/application`, `lib/**`) |
 | `pnpm db:test` | Database and cross-tenant tests in `tests/rls/` against DEV |
-| `pnpm test:e2e` | Playwright + axe; builds and starts the app on port 3100 |
+| `pnpm test:e2e` | Playwright + axe; builds and starts the app on port 3100, with the Inngest dev server (port 8288) so app email lands in `tests/.outbox/` |
 | `pnpm db:types` | Regenerates `lib/database.types.ts` |
 
 ## CI and environments

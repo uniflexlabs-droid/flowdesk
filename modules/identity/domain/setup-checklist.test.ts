@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+
 import { describe, expect, it } from "vitest"
 
 import { NAV_ITEMS, navItemForPath } from "./navigation"
@@ -31,10 +34,11 @@ describe("SETUP_ITEMS", () => {
   })
 
   it("links every available item only to a page that exists (U09-AC-04)", () => {
+    // Settings pages exist before the Settings entry in the sidebar (U12), so
+    // look for the page itself rather than its sidebar item.
+    const studio = join(process.cwd(), "app", "w", "[handle]", "(studio)")
     for (const item of SETUP_ITEMS.filter((i) => i.available)) {
-      const nav = navItemForPath(`/w/acme${item.href}`, "acme", NAV_ITEMS)
-      expect(nav, item.id).not.toBeNull()
-      expect(nav?.available, item.id).toBe(true)
+      expect(existsSync(join(studio, ...item.href.split("/").filter(Boolean), "page.tsx")), item.id).toBe(true)
     }
   })
 
@@ -44,8 +48,11 @@ describe("SETUP_ITEMS", () => {
     }
   })
 
-  it("shows nothing today: no item's page is built yet (U09b decision 1)", () => {
-    expect(visibleSetupItems({ role: "owner", kind: "business" })).toEqual([])
+  it("shows only Invite your team today, to Business managers (U11b)", () => {
+    expect(ids(visibleSetupItems({ role: "owner", kind: "business" }))).toEqual(["invite-team"])
+    expect(ids(visibleSetupItems({ role: "admin", kind: "business" }))).toEqual(["invite-team"])
+    expect(visibleSetupItems({ role: "member", kind: "business" })).toEqual([])
+    expect(visibleSetupItems({ role: "owner", kind: "freelancer" })).toEqual([])
   })
 })
 

@@ -89,7 +89,7 @@ export const SETUP_ITEMS: readonly SetupItem[] = [
     roles: MANAGERS,
     kinds: ["business"],
     unit: "U11",
-    available: false,
+    available: true,
   },
 ]
 

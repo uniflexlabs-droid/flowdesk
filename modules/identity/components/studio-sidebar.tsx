@@ -76,7 +76,7 @@ function SidebarContent({ handle, groups, brand, planCard, account, onNavigate }
         {footer ? <nav aria-label="Account">{renderItems(footer)}</nav> : null}
         {/* A click on the card's link closes the mobile sheet, like a nav item. */}
         {planCard ? <div onClick={onNavigate}>{planCard}</div> : null}
-        <AccountMenu {...account} />
+        <AccountMenu {...account} onNavigate={onNavigate} />
       </div>
     </div>
   )

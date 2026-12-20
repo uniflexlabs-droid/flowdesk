@@ -76,6 +76,21 @@ describe("AccountMenu", () => {
     expect(p.switchWorkspace).not.toHaveBeenCalled()
   })
 
+  it("shows Invite members only with a link, and closes the mobile navigation on it (PG-02 §6)", async () => {
+    render(<AccountMenu {...props()} />)
+    openMenu()
+    expect(screen.queryByRole("menuitem", { name: "Invite members" })).toBeNull()
+    cleanup()
+
+    const onNavigate = vi.fn()
+    render(<AccountMenu {...props({ inviteHref: "/w/acme/settings/team?invite=1", onNavigate })} />)
+    openMenu()
+    const item = await screen.findByRole("menuitem", { name: "Invite members" })
+    expect(item.getAttribute("href")).toBe("/w/acme/settings/team?invite=1")
+    await act(async () => fireEvent.click(item))
+    expect(onNavigate).toHaveBeenCalled()
+  })
+
   it("logs out", async () => {
     const p = props()
     render(<AccountMenu {...p} />)

@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label"
 // - onConfirm may be async: the button shows progress and the dialog stays
 //   open until it resolves. If it throws, the dialog stays open so the caller's
 //   error (a toast or banner) can be read and the action tried again.
+// - open / onOpenChange: controlled, for a dialog opened from a menu item.
+//   Leave out `trigger` then.
 
 export function ConfirmDialog({
   trigger,
@@ -25,9 +27,11 @@ export function ConfirmDialog({
   destructive = false,
   confirmText,
   onConfirm,
+  open: openProp,
+  onOpenChange,
 }: {
   /** The element that opens the dialog, e.g. <Button variant="outline" />. Its children are its label. */
-  trigger: React.ReactElement
+  trigger?: React.ReactElement
   title: string
   description: React.ReactNode
   confirmLabel: string
@@ -36,8 +40,16 @@ export function ConfirmDialog({
   /** Text the user must type to enable the confirm button, e.g. the client's name. */
   confirmText?: string
   onConfirm: () => void | Promise<void>
+  /** Controlled open state; the dialog then needs no trigger. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [openState, setOpenState] = useState(false)
+  const open = openProp ?? openState
+  function setOpen(next: boolean) {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
   const [typed, setTyped] = useState("")
   const [busy, setBusy] = useState(false)
   const inputId = useId()
@@ -66,7 +78,7 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog.Root open={open} onOpenChange={handleOpenChange}>
-      <AlertDialog.Trigger data-slot="confirm-dialog-trigger" render={trigger} />
+      {trigger ? <AlertDialog.Trigger data-slot="confirm-dialog-trigger" render={trigger} /> : null}
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 isolate z-50 bg-black/40 duration-300 ease-flow data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <AlertDialog.Popup

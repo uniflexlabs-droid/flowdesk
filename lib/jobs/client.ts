@@ -7,11 +7,13 @@ import { EMAIL_TEMPLATES } from "@/emails"
 // events after the database commit; jobs react. Outside production the client
 // talks to the local dev server that `pnpm dev` starts, and needs no keys.
 // In production (previews included) it reads INNGEST_EVENT_KEY and
-// INNGEST_SIGNING_KEY from the environment.
+// INNGEST_SIGNING_KEY from the environment. INNGEST_DEV=1 points a production
+// build at the local dev server: only the end-to-end test server sets it
+// (playwright.config.ts), never a deployment.
 
 export const inngest = new Inngest({
   id: "flowdesk",
-  isDev: process.env.NODE_ENV !== "production",
+  isDev: process.env.NODE_ENV !== "production" || process.env.INNGEST_DEV === "1",
 })
 
 export const emailSendData = z.object({
