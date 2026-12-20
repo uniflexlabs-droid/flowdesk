@@ -133,3 +133,13 @@ export const inviteTokenSchema = z.object({
   token: z.string().min(16).max(256).regex(/^[A-Za-z0-9_-]+$/),
 })
 export type InviteToken = z.output<typeof inviteTokenSchema>
+
+/**
+ * Join from /invite/[token]. `fullName` only when the profile has no name yet;
+ * the role and workspace come from the stored invite, never from here (SI-BR-07).
+ */
+export const acceptInviteSchema = inviteTokenSchema.extend({
+  fullName: setupFullName.optional(),
+})
+export type AcceptInviteInput = z.input<typeof acceptInviteSchema>
+export type AcceptInvite = z.output<typeof acceptInviteSchema>

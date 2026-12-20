@@ -91,6 +91,9 @@ function isPublicPath(pathname: string) {
     pathname === '/auth' ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/login') ||
+    // Member and client invite links (PG-02 §5.3): the page shows its own
+    // signed-out screen and checks the session itself.
+    pathname.startsWith('/invite/') ||
     // Dev-only component gallery: no data, and a 404 in production (lib/styleguide.ts).
     pathname === '/styleguide' ||
     // the OAuth consent route sends unauthenticated visitors to the login page

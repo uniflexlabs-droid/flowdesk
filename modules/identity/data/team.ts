@@ -82,6 +82,23 @@ export function acceptInvitationRpc(supabase: Client, token: string) {
   return supabase.rpc("accept_invitation", { p_token: token }).single()
 }
 
+/**
+ * Sets the caller's own name only while it has none, so joining never
+ * overwrites a name they chose (profiles: own row, full_name column grant).
+ */
+export function setOwnNameIfMissing(supabase: Client, userId: string, fullName: string) {
+  return supabase
+    .from("profiles")
+    .update({ full_name: fullName })
+    .eq("id", userId)
+    .or("full_name.is.null,full_name.eq.")
+}
+
+/** The caller's own profile name, for the Accept screen's name field. */
+export function ownFullName(supabase: Client, userId: string) {
+  return supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle()
+}
+
 export function workspaceHandle(supabase: Client, workspaceId: string) {
   return supabase.from("workspaces").select("handle").eq("id", workspaceId).maybeSingle()
 }

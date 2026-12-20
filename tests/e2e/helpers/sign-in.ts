@@ -14,7 +14,9 @@ export async function signInThroughUi(page: Page, email: string, password: strin
   const url = next === undefined ? "/auth/login" : `/auth/login?next=${encodeURIComponent(next)}`
   for (let attempt = 1; ; attempt++) {
     await page.goto(url)
-    await page.getByLabel("Email").fill(email)
+    // Signing in to accept an invite locks the email to the invited one (U11c).
+    const field = page.getByLabel("Email")
+    if (await field.isEditable()) await field.fill(email)
     await page.getByLabel("Password", { exact: true }).fill(password)
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
 

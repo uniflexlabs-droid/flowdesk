@@ -20,6 +20,8 @@ import { EmailCodeRequest } from "./email-code-request";
 import { FormAlert } from "./form-alert";
 import { FormField } from "./form-field";
 import { GOOGLE_AUTH_ENABLED, GoogleButton } from "./google-button";
+import type { InvitedSignIn } from "./invited-email";
+import { INVITED_HINT } from "./login-form";
 import { PasswordField } from "./password-field";
 import { SubmitButton } from "./submit-button";
 import {
@@ -38,16 +40,19 @@ const LINK_CLASS =
  */
 export function SignUpForm({
   next,
+  invited,
   oauthFailed,
 }: {
   next?: string;
+  /** Creating an account to accept an invite: its email, locked (PG-02 §5.3). */
+  invited?: InvitedSignIn;
   oauthFailed?: boolean;
 }) {
   const form = useForm({
     resolver: zodResolver(signUpSchema),
     mode: "onTouched",
     reValidateMode: "onChange",
-    defaultValues: { email: "", password: "", next },
+    defaultValues: { email: invited?.email ?? "", password: "", next },
   });
 
   const turnstile = useRef<TurnstileHandle>(null);
@@ -109,7 +114,8 @@ export function SignUpForm({
           autoCapitalize="none"
           spellCheck={false}
           placeholder="name@company.in"
-          readOnly={busy}
+          readOnly={busy || Boolean(invited)}
+          hint={invited ? INVITED_HINT : undefined}
         />
         <PasswordField
           form={form}
@@ -132,7 +138,11 @@ export function SignUpForm({
       <Divider />
       <div className="grid gap-3">
         {GOOGLE_AUTH_ENABLED ? (
-          <GoogleButton next={next} from="sign-up" disabled={busy} />
+          <GoogleButton
+            next={invited?.googleNext ?? next}
+            from="sign-up"
+            disabled={busy}
+          />
         ) : null}
         <EmailCodeRequest
           createUser

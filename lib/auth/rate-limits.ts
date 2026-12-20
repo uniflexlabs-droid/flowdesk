@@ -56,6 +56,12 @@ export async function hitAuthLimits(
   return byEmail.ok && byIp.ok
 }
 
+/** The current request's client IP, or "unknown" (one shared bucket) when no header has it. */
+export async function requestIp(): Promise<string> {
+  const all = await headers()
+  return clientIp(all.get("x-forwarded-for"), all.get("x-real-ip")) ?? "unknown"
+}
+
 /** hitAuthLimits for the current request (server actions only). */
 export async function allowAuthRequest(kind: AuthLimitKind, email: string): Promise<boolean> {
   const all = await headers()

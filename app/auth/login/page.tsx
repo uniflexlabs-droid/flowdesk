@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 
+import { invitedSignIn } from "../_components/invited-email"
 import { LoginForm } from "../_components/login-form"
 import { param } from "../_components/search-params"
 
@@ -18,9 +19,11 @@ export default function LoginPage({ searchParams }: PageProps<"/auth/login">) {
 
 async function Login({ searchParams }: Pick<PageProps<"/auth/login">, "searchParams">) {
   const sp = await searchParams
+  const next = param(sp.next)
   return (
     <LoginForm
-      next={param(sp.next)}
+      next={next}
+      invited={await invitedSignIn(next)}
       sessionExpired={param(sp.reason) === "session-expired"}
       oauthFailed={param(sp.error) === "oauth"}
     />

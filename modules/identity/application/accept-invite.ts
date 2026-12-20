@@ -6,10 +6,10 @@ import { track } from "@/lib/analytics"
 import type { Database } from "@/lib/database.types"
 import { err, ok, toInternal, type Result } from "@/lib/result"
 
-import { acceptInvitationRpc, peekInvitationRpc, workspaceHandle } from "../data/team"
+import { acceptInvitationRpc, peekInvitationRpc, setOwnNameIfMissing, workspaceHandle } from "../data/team"
 import { daysSince } from "../domain/invitations"
 import { workspaceLandingPath, type WorkspaceRole } from "../domain/landing"
-import type { InviteToken } from "../schemas"
+import type { AcceptInvite } from "../schemas"
 import { INVITE_NO_SEAT_MESSAGE, INVITE_UNUSABLE_MESSAGE, INVITE_WRONG_EMAIL_MESSAGE, teamError } from "./team-errors"
 
 export type AcceptInviteContext = {
@@ -24,13 +24,19 @@ export type AcceptInviteOutput = { workspaceId: string; role: WorkspaceRole; pat
 /**
  * Joins the invite's workspace with the invite's role (SI-BR-06, SI-BR-07)
  * and returns that role's landing page. Repeating it returns the same
- * membership (SI-AC-08); only the first acceptance is tracked.
+ * membership (SI-AC-08); only the first acceptance is tracked. A new invitee's
+ * `fullName` is saved first, and only if their profile has no name yet.
  */
 export async function acceptInvite(
   { supabase, userId, requestId }: AcceptInviteContext,
-  { token }: InviteToken,
+  { token, fullName }: AcceptInvite,
 ): Promise<Result<AcceptInviteOutput>> {
   try {
+    if (fullName) {
+      const named = await setOwnNameIfMissing(supabase, userId, fullName)
+      if (named.error) return toInternal(named.error, requestId, "identity.acceptInvite.name")
+    }
+
     // Read first, for `invite_accepted`'s properties; the accept below
     // re-checks everything under a lock.
     const before = await peekInvitationRpc(supabase, token)
