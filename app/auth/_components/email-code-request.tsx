@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { requestEmailLink } from "@/app/auth/actions"
 import { NETWORK_ERROR, mapAuthError } from "@/lib/auth/errors"
 
-import type { FormBanner } from "./use-auth-submit"
+import { isNavigationError, type FormBanner } from "./use-auth-submit"
 
 /**
  * "Email me a sign-in link": one email with both a magic link and a 6-digit
@@ -60,6 +60,8 @@ export function EmailCodeRequest({
           if (result.formError) onBanner({ message: result.formError, tone: result.formTone ?? "error" })
         }
       } catch (error) {
+        // The action redirects on success; Next is already navigating.
+        if (isNavigationError(error)) return
         const mapped = navigator.onLine ? mapAuthError(error) : NETWORK_ERROR
         onBanner({ message: mapped.message, tone: mapped.tone ?? "error" })
       } finally {

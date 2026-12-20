@@ -9,6 +9,8 @@ import {
   createTestAccount,
   setTestPlan,
 } from "../fixtures/factories"
+import { FEATURE_KEYS } from "@/modules/entitlements"
+
 import { actors, clientOf, type Actors, type TestClient } from "./helpers"
 
 // Effective entitlements (U10, PR-BR-01, PR-BR-02, EN-03, U10-AC-01, U10-AC-02):
@@ -242,5 +244,12 @@ describe("workspace_plan", () => {
       expect(data).toBeNull()
       expect(error?.code).toBe(PERMISSION_DENIED)
     }
+  })
+})
+
+describe("FEATURE_KEYS matches the catalogue (U10b)", () => {
+  it("lists every catalogue key and nothing else, so a typed key always exists", async () => {
+    const fromDb = [...(await entitlements()).keys()].sort()
+    expect([...FEATURE_KEYS].sort()).toEqual(fromDb)
   })
 })

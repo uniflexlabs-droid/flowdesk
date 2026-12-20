@@ -18,7 +18,8 @@ Node `>=26`, pnpm 12.
 |---|---|
 | `pnpm dev` | Next.js and the Inngest dev server (`pnpm dev:next` for Next.js alone) |
 | `pnpm build` / `pnpm start` | Next.js |
-| `pnpm typecheck` · `pnpm lint` | TypeScript; ESLint with the layer rules in mvp-plan §2.4 |
+| `pnpm typecheck` · `pnpm lint` | TypeScript; ESLint with the layer rules in mvp-plan §2.4, then the plan-name check (U10-AC-04) |
+| `pnpm admin:set-plan <handle> <plan-key>` | Puts a workspace on a plan during beta (EN-04); asks for the handle again unless `FLOWDESK_ENV=dev` |
 | `pnpm test` | Unit and component tests (Vitest) |
 | `pnpm test:int` | Integration tests against DEV: use cases and jobs (`modules/*/application`, `lib/**`) |
 | `pnpm db:test` | Database and cross-tenant tests in `tests/rls/` against DEV |

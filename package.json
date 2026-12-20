@@ -7,13 +7,14 @@
     "dev:next": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint && node scripts/check-plan-names.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit --project component",
     "db:test": "vitest run --project db",
     "db:types": "supabase gen types typescript --linked > lib/database.types.ts",
     "test:int": "vitest run --project int --passWithNoTests",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "admin:set-plan": "node scripts/admin-set-plan.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

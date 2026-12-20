@@ -21,10 +21,12 @@ export type StudioSidebarProps = {
   groups: readonly NavGroup[]
   /** The brand lockup, rendered on the server. */
   brand: React.ReactNode
+  /** The plan card (Owner and Admin), rendered on the server; null for Members. */
+  planCard?: React.ReactNode
   account: AccountMenuProps
 }
 
-function SidebarContent({ handle, groups, brand, account, onNavigate }: StudioSidebarProps & { onNavigate?: () => void }) {
+function SidebarContent({ handle, groups, brand, planCard, account, onNavigate }: StudioSidebarProps & { onNavigate?: () => void }) {
   const pathname = usePathname()
   const active = navItemForPath(pathname, handle)
   const base = `/w/${encodeURIComponent(handle)}`
@@ -72,6 +74,8 @@ function SidebarContent({ handle, groups, brand, account, onNavigate }: StudioSi
       </nav>
       <div className="mt-auto grid gap-3">
         {footer ? <nav aria-label="Account">{renderItems(footer)}</nav> : null}
+        {/* A click on the card's link closes the mobile sheet, like a nav item. */}
+        {planCard ? <div onClick={onNavigate}>{planCard}</div> : null}
         <AccountMenu {...account} />
       </div>
     </div>

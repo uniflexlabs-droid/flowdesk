@@ -95,7 +95,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export type NavigationInput = {
   role: WorkspaceRole
-  /** Whether the workspace's plan includes a feature. "Allow" until U10. */
+  /** Whether the workspace's plan includes a feature (the studio layout passes entitlements `can`, U10). Defaults to allow. */
   can?: (feature: NavFeature) => boolean
   /** Whether the item's page exists. Defaults to the item's own flag. */
   isAvailable?: (item: NavItem) => boolean

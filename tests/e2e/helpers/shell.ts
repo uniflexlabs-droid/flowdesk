@@ -9,6 +9,9 @@ export async function navigationPanel(page: Page): Promise<Locator> {
   const sidebar = page.locator('[data-testid="studio-sidebar"]:visible').first()
   const menuButton = page.getByRole("button", { name: "Open navigation" })
   const sheet = page.getByRole("dialog", { name: "Navigation" })
+  // A sheet that is closing (Escape, a link) stays visible for its 600ms exit
+  // animation; using it then waits on a panel that is about to go (F-02).
+  await page.locator('[data-slot="sheet-content"][data-ending-style]').waitFor({ state: "detached" })
   // An open sheet hides the menu button behind its modal.
   await sidebar.or(menuButton).or(sheet).first().waitFor()
   if (await sidebar.count()) return sidebar

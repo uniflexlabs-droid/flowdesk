@@ -3,13 +3,25 @@ import { connection } from "next/server"
 
 import { BrandLockup } from "@/components/flowdesk/brand-lockup"
 import { signOut } from "@/app/auth/actions"
+import { can, daysLeftText, trialDaysLeft, usageText, type Entitlements } from "@/modules/entitlements"
+import { PlanCard } from "@/modules/entitlements/components/plan-card"
+import type { WorkspacePlan } from "@/modules/entitlements/server"
 import { visibleNavigation } from "@/modules/identity"
 import { ShellProvider, ShellRequestId } from "@/modules/identity/components/shell-context"
 import { StudioSidebar, StudioSidebarSkeleton } from "@/modules/identity/components/studio-sidebar"
 import { StudioTopBar, StudioTopBarSkeleton } from "@/modules/identity/components/studio-top-bar"
 
 import { switchWorkspaceAction } from "../actions"
+import { loadPlan } from "./_shell/load-plan"
 import { loadShell } from "./_shell/load-shell"
+
+/** The plan card's line: trial days left, else seats used. */
+function planCardDetail(plan: WorkspacePlan, entitlements: Entitlements, now: Date): string {
+  if (plan.status === "trialing" && plan.trialEndsAt) {
+    return `Trial · ${daysLeftText(trialDaysLeft(plan.trialEndsAt, now))}`
+  }
+  return `Seats ${usageText(entitlements, "seats.included")}`
+}
 
 // The frame every studio page lives in (U09a, DESIGN.md 3): the sidebar, then
 // the main column with the sticky top bar and the page. The frame is static;
@@ -45,15 +57,25 @@ async function Sidebar({ params }: { params: Params }) {
   await connection()
   const { handle } = await params
   const { user, workspace, membership, menu, requestId } = await loadShell(handle)
+  const { entitlements, plan } = await loadPlan(handle)
   const workspaceHome = `/w/${encodeURIComponent(workspace.handle)}`
   return (
     <>
       <ShellRequestId id={requestId} />
       <StudioSidebar
         handle={workspace.handle}
-        // U10 passes the plan's entitlements here (SH-01); until then, allow.
-        groups={visibleNavigation({ role: membership.role })}
+        // Items whose feature the plan switches off are hidden (SH-01, U10).
+        groups={visibleNavigation({ role: membership.role, can: (feature) => can(entitlements, feature) })}
         brand={<BrandLockup href={workspaceHome} />}
+        planCard={
+          plan ? (
+            <PlanCard
+              planName={plan.planName}
+              detail={planCardDetail(plan, entitlements, new Date())}
+              href={`${workspaceHome}/settings/plan`}
+            />
+          ) : null
+        }
         account={{
           current: { handle: workspace.handle, name: workspace.name, role: membership.role },
           workspaces: menu.workspaces,

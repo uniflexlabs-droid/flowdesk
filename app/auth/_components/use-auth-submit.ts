@@ -1,10 +1,26 @@
 "use client"
 
+import { unstable_rethrow } from "next/navigation"
 import { useState, useTransition } from "react"
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
 
 import type { ActionFailure, ActionResult } from "@/lib/auth/action-result"
 import { NETWORK_ERROR, mapAuthError } from "@/lib/auth/errors"
+
+/**
+ * True for Next's own control-flow errors (redirect, notFound). A server action
+ * that redirects rejects its promise in the browser with one of these while the
+ * router navigates (Next 16). Rethrowing it would remount the page, so callers
+ * just stop.
+ */
+export function isNavigationError(error: unknown): boolean {
+  try {
+    unstable_rethrow(error)
+    return false
+  } catch {
+    return true
+  }
+}
 
 export type FormBanner = {
   message: string
@@ -60,8 +76,10 @@ export function useAuthSubmit<
         if (result.ok) options.onSuccess?.(result, values)
         else applyFailure(result)
       } catch (error) {
-        // Reaching here means the request itself failed (network, server crash).
-        // Redirects from the action are handled by Next before this point.
+        // An action that redirects rejects here with Next's redirect error while
+        // the router is already navigating: not a failure, so show nothing.
+        if (isNavigationError(error)) return
+        // Anything else means the request itself failed (network, server crash).
         const mapped = !navigator.onLine ? NETWORK_ERROR : mapAuthError(error)
         setBanner({ message: mapped.message, tone: mapped.tone ?? "error" })
       }
