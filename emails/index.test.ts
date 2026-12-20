@@ -44,3 +44,33 @@ describe("trial-ended email", () => {
     ).rejects.toThrow()
   })
 })
+
+describe("member-invite email", () => {
+  const props = {
+    workspaceName: "Meraki Studio",
+    inviterName: "Priya Sharma",
+    access: "Admin",
+    inviteUrl: "https://app.example.com/invite/abc",
+    expiresOn: "27 Dec 2026",
+  }
+
+  it("says who invited them, to what, as what, and until when, with the link", async () => {
+    const email = await renderEmail("member-invite", props)
+    expect(email.subject).toBe("Priya Sharma invited you to Meraki Studio")
+    expect(email.text).toContain("Priya Sharma invited you to Meraki Studio on FlowDesk.")
+    expect(email.text).toContain("You'll join as an Admin.")
+    expect(email.text).toContain("This invite expires on 27 Dec 2026.")
+    expect(email.html).toContain('href="https://app.example.com/invite/abc"')
+  })
+
+  it("names the workspace when the inviter has no name", async () => {
+    const email = await renderEmail("member-invite", { ...props, inviterName: null, access: "Member" })
+    expect(email.subject).toBe("You're invited to Meraki Studio")
+    expect(email.text).toContain("You're invited to Meraki Studio on FlowDesk.")
+    expect(email.text).toContain("You'll join as a Member.")
+  })
+
+  it("refuses an unknown access level", async () => {
+    await expect(renderEmail("member-invite", { ...props, access: "Owner" })).rejects.toThrow()
+  })
+})
