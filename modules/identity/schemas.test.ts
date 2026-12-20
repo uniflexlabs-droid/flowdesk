@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { SETUP_MESSAGES, workspaceSetupSchema } from "./schemas"
+import {
+  SETUP_MESSAGES,
+  TEAM_MESSAGES,
+  inviteMemberSchema,
+  inviteTokenSchema,
+  resendInviteSchema,
+  updateMemberSchema,
+  workspaceSetupSchema,
+} from "./schemas"
 
 // Workspace setup fields (PG-01 §5 step 3, SU-AC-04, SU-AC-10, SU-AC-11).
 
@@ -65,5 +73,62 @@ describe("workspaceSetupSchema", () => {
       userId: "00000000-0000-0000-0000-000000000002",
     })
     expect(Object.keys(parsed).sort()).toEqual(["fullName", "kind", "teamSizeBand", "workspaceName"])
+  })
+})
+
+// Invite a member (PG-02 §5.1, SI-AC-11).
+describe("inviteMemberSchema", () => {
+  const invite = { name: "Asha Rao", email: "Asha@Meraki.in", jobTitle: "Designer", role: "admin" } as const
+
+  it("trims, lowercases the email and defaults access to Member", () => {
+    expect(inviteMemberSchema.parse({ ...invite, name: " Asha Rao ", role: undefined })).toEqual({
+      name: "Asha Rao",
+      email: "asha@meraki.in",
+      jobTitle: "Designer",
+      role: "member",
+    })
+  })
+
+  it("turns an empty job title into null", () => {
+    expect(inviteMemberSchema.parse({ ...invite, jobTitle: "  " }).jobTitle).toBeNull()
+    expect(inviteMemberSchema.parse({ ...invite, jobTitle: undefined }).jobTitle).toBeNull()
+  })
+
+  it("refuses a missing or long name, a bad email, a long job title and any other access", () => {
+    const issues = (input: unknown) => {
+      const result = inviteMemberSchema.safeParse(input)
+      return result.success ? [] : result.error.issues.map((issue) => issue.message)
+    }
+    expect(issues({ ...invite, name: " " })).toEqual([TEAM_MESSAGES.nameRequired])
+    expect(issues({ ...invite, name: "x".repeat(81) })).toEqual([TEAM_MESSAGES.nameLength])
+    expect(issues({ ...invite, email: "asha@" })).toEqual([TEAM_MESSAGES.emailInvalid])
+    expect(issues({ ...invite, jobTitle: "x".repeat(81) })).toEqual([TEAM_MESSAGES.jobTitleLength])
+    expect(issues({ ...invite, role: "owner" })).toEqual([TEAM_MESSAGES.accessInvalid])
+  })
+
+  it("drops keys the form doesn't own", () => {
+    const parsed = inviteMemberSchema.parse({ ...invite, workspaceId: "x", invitedBy: "y" })
+    expect(Object.keys(parsed).sort()).toEqual(["email", "jobTitle", "name", "role"])
+  })
+})
+
+describe("team action schemas", () => {
+  const id = "4b1e3c1a-6a8f-4f2b-9d3e-2c1b0a9f8e7d"
+
+  it("resend defaults to email and accepts a copied link", () => {
+    expect(resendInviteSchema.parse({ invitationId: id })).toEqual({ invitationId: id, channel: "email" })
+    expect(resendInviteSchema.parse({ invitationId: id, channel: "copied_link" }).channel).toBe("copied_link")
+    expect(resendInviteSchema.safeParse({ invitationId: "nope" }).success).toBe(false)
+  })
+
+  it("member updates take only Member or Admin", () => {
+    expect(updateMemberSchema.safeParse({ userId: id, role: "owner" }).success).toBe(false)
+    expect(updateMemberSchema.parse({ userId: id, role: "member", jobTitle: "" })).toEqual({ userId: id, role: "member", jobTitle: null })
+  })
+
+  it("invite tokens are base64url of a sane length", () => {
+    expect(inviteTokenSchema.safeParse({ token: "a".repeat(43) }).success).toBe(true)
+    expect(inviteTokenSchema.safeParse({ token: "short" }).success).toBe(false)
+    expect(inviteTokenSchema.safeParse({ token: `${"a".repeat(40)}/..` }).success).toBe(false)
   })
 })

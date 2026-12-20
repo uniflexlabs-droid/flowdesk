@@ -184,6 +184,7 @@ export type Database = {
           invited_by: string | null
           job_title: string | null
           kind: string
+          name: string | null
           role: Database["public"]["Enums"]["workspace_role"]
           sent_at: string
           status: string
@@ -204,6 +205,7 @@ export type Database = {
           invited_by?: string | null
           job_title?: string | null
           kind: string
+          name?: string | null
           role: Database["public"]["Enums"]["workspace_role"]
           sent_at?: string
           status?: string
@@ -223,6 +225,7 @@ export type Database = {
           invited_by?: string | null
           job_title?: string | null
           kind?: string
+          name?: string | null
           role?: Database["public"]["Enums"]["workspace_role"]
           sent_at?: string
           status?: string
@@ -477,6 +480,10 @@ export type Database = {
         }[]
       }
       audit_log_guard_check: { Args: { p_id: string }; Returns: Json }
+      cancel_invitation: {
+        Args: { p_invitation_id: string; p_request_id?: string }
+        Returns: undefined
+      }
       create_workspace: {
         Args: {
           p_full_name?: string
@@ -485,6 +492,24 @@ export type Database = {
           p_team_size_band?: string
         }
         Returns: string
+      }
+      invite_member: {
+        Args: {
+          p_email: string
+          p_job_title: string
+          p_name: string
+          p_request_id?: string
+          p_role: Database["public"]["Enums"]["workspace_role"]
+          p_workspace_id: string
+        }
+        Returns: {
+          expires_at: string
+          invitation_id: string
+          inviter_name: string
+          resent: boolean
+          token: string
+          workspace_name: string
+        }[]
       }
       lapse_expired_trials: {
         Args: { p_now?: string }
@@ -495,9 +520,45 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      peek_invitation: {
+        Args: { p_token: string }
+        Returns: {
+          email: string
+          expires_at: string
+          inviter_name: string
+          kind: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          sent_at: string
+          state: string
+          workspace_handle: string
+          workspace_name: string
+        }[]
+      }
       rate_limit_hit: {
         Args: { p_key: string; p_max_hits: number; p_window_seconds: number }
         Returns: boolean
+      }
+      remove_member: {
+        Args: {
+          p_request_id?: string
+          p_user_id: string
+          p_workspace_id: string
+        }
+        Returns: Database["public"]["Enums"]["workspace_role"]
+      }
+      resend_invitation: {
+        Args: { p_invitation_id: string; p_request_id?: string }
+        Returns: {
+          email: string
+          expires_at: string
+          invitation_id: string
+          inviter_name: string
+          kind: string
+          name: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          token: string
+          workspace_name: string
+        }[]
       }
       set_last_workspace: {
         Args: { p_workspace_id: string }
@@ -524,6 +585,35 @@ export type Database = {
       tables_without_rls: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      team_members: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          email: string
+          full_name: string
+          job_title: string
+          joined_at: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          user_id: string
+        }[]
+      }
+      transfer_ownership: {
+        Args: {
+          p_new_owner_id: string
+          p_request_id?: string
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
+      update_member: {
+        Args: {
+          p_job_title: string
+          p_request_id?: string
+          p_role: Database["public"]["Enums"]["workspace_role"]
+          p_user_id: string
+          p_workspace_id: string
+        }
+        Returns: undefined
       }
       workspace_entitlements: {
         Args: { p_workspace_id: string }

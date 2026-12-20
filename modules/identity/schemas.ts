@@ -69,3 +69,67 @@ export const switchWorkspaceSchema = z.object({
 })
 
 export type SwitchWorkspace = z.infer<typeof switchWorkspaceSchema>
+
+// Team (U11, PG-02 §5.1). The form and the server action share these. Who may
+// choose Admin is the database's call (SI-D-05); the schema only knows the values.
+
+export const TEAM_MESSAGES = {
+  nameRequired: "Enter their name",
+  nameLength: "Use 80 characters or fewer",
+  emailInvalid: "Enter a valid email",
+  jobTitleLength: "Use 80 characters or fewer",
+  accessInvalid: "Choose Member or Admin",
+} as const
+
+export const inviteRoleSchema = z.enum(["member", "admin"], { error: TEAM_MESSAGES.accessInvalid })
+
+const jobTitle = z
+  .string()
+  .trim()
+  .max(80, { error: TEAM_MESSAGES.jobTitleLength })
+  .nullish()
+  .transform((value) => (value ? value : null))
+
+export const inviteMemberSchema = z.object({
+  name: z
+    .string({ error: TEAM_MESSAGES.nameRequired })
+    .trim()
+    .min(1, { error: TEAM_MESSAGES.nameRequired })
+    .max(80, { error: TEAM_MESSAGES.nameLength }),
+  email: z
+    .string({ error: TEAM_MESSAGES.emailInvalid })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: TEAM_MESSAGES.emailInvalid }).max(320, { error: TEAM_MESSAGES.emailInvalid })),
+  jobTitle,
+  role: inviteRoleSchema.default("member"),
+})
+
+export type InviteMemberInput = z.input<typeof inviteMemberSchema>
+export type InviteMember = z.output<typeof inviteMemberSchema>
+
+/** Resend by email, or make a new link to copy (founder, 2026-12-20). */
+export const resendInviteSchema = z.object({
+  invitationId: z.uuid(),
+  channel: z.enum(["email", "copied_link"]).default("email"),
+})
+export type ResendInvite = z.output<typeof resendInviteSchema>
+
+export const invitationIdSchema = z.object({ invitationId: z.uuid() })
+export type InvitationId = z.output<typeof invitationIdSchema>
+
+export const updateMemberSchema = z.object({
+  userId: z.uuid(),
+  role: inviteRoleSchema,
+  jobTitle,
+})
+export type UpdateMember = z.output<typeof updateMemberSchema>
+
+export const memberIdSchema = z.object({ userId: z.uuid() })
+export type MemberId = z.output<typeof memberIdSchema>
+
+/** The invite link's token: base64url, as invite_member makes it. */
+export const inviteTokenSchema = z.object({
+  token: z.string().min(16).max(256).regex(/^[A-Za-z0-9_-]+$/),
+})
+export type InviteToken = z.output<typeof inviteTokenSchema>
