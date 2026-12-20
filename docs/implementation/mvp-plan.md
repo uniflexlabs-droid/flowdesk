@@ -1465,6 +1465,8 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Prompts.** a) use cases, policies, email, tests · b) Team settings and invite pages.
 
+*As built (U11a, `docs/specs/U11a-team-invites-data.md`): every team write is a trusted database function (`invite_member`, `resend_invitation`, `cancel_invitation`, `update_member`, `remove_member`, `transfer_ownership`), each deciding TM-01/TM-02/SI-D-05 itself and writing its audit row in the same transaction; `invitations` still has no write grants. `invite_member` resends a pending invite for the same email (SI-BR-04) and takes the seat lock shared with `accept_invitation`. Tokens are made in the database and returned once; only the hash is stored, so "Copy link" makes a new link like resend, without email (founder, 2026-12-20). `team_members` gives staff the list with emails; `peek_invitation` (also `anon`) is the invite page's lookup. Transfer refuses an Admin who owns another workspace (SU-BR-08). U11-AC-03's delete half waits for U12.*
+
 ---
 
 ### U12 — Settings

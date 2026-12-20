@@ -2,6 +2,7 @@ import { render } from "@react-email/components"
 import { createElement, type ReactElement } from "react"
 import type { z } from "zod"
 
+import { MemberInviteEmail, memberInviteProps, memberInviteSubject } from "./member-invite"
 import { TestEmail, testEmailProps, testEmailSubject } from "./test-email"
 import { TrialEndedEmail, trialEndedProps, trialEndedSubject } from "./trial-ended"
 
@@ -28,6 +29,7 @@ function define<P extends object>(definition: TemplateDefinition<P>): (props: un
 const templates = {
   test: define({ props: testEmailProps, subject: testEmailSubject, component: TestEmail }),
   "trial-ended": define({ props: trialEndedProps, subject: trialEndedSubject, component: TrialEndedEmail }),
+  "member-invite": define({ props: memberInviteProps, subject: memberInviteSubject, component: MemberInviteEmail }),
 }
 
 export type EmailTemplate = keyof typeof templates

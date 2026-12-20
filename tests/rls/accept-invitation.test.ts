@@ -12,8 +12,8 @@ import {
 import { actors, type Actors } from "./helpers"
 
 // accept_invitation (U06, ID-03, SI-BR-01, SI-BR-05–07, SI-AC-08, SI-AC-11).
-// Invites are inserted by the fixture (the invite use cases arrive in U11 and
-// U14). Not testable here: an unconfirmed email, because DEV refuses password
+// Invites are inserted by the fixture, so any shape can be set up (invite_member
+// is tested in team-invites.test.ts; client invites arrive in U14). Not testable here: an unconfirmed email, because DEV refuses password
 // sign-in until the email is confirmed; the function checks it all the same.
 
 const INVALID = "P0002"

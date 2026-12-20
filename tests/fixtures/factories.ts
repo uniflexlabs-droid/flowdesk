@@ -167,8 +167,8 @@ export type InvitationInput = {
 }
 
 /**
- * An invitation, inserted with the secret key (the invite use cases arrive in
- * U11 and U14). Returns the row ID and the raw token; only its SHA-256 is stored.
+ * An invitation, inserted with the secret key, for states invite_member can't
+ * make (expired, accepted, client invites until U14). Returns the row ID and the raw token; only its SHA-256 is stored.
  */
 export async function createTestInvitation(
   workspaceId: string,
