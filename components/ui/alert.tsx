@@ -15,6 +15,7 @@ const alertVariants = cva(
         error: "border-coral/60 bg-coral/20 *:[svg]:text-bad-ink",
         success: "border-lime bg-lime/35 *:[svg]:text-good-ink",
         info: "border-sky bg-sky/30 *:[svg]:text-ink",
+        warning: "border-amber bg-amber/30 *:[svg]:text-ink",
       },
     },
     defaultVariants: {

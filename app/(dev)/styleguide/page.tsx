@@ -8,6 +8,7 @@ import { isStyleguideEnabled } from "@/lib/styleguide"
 
 import { MoneyDates } from "./_components/money-dates"
 import { Patterns } from "./_components/patterns"
+import { PlanLimits } from "./_components/plan-limits"
 import { Primitives } from "./_components/primitives"
 
 const colours = [
@@ -138,6 +139,7 @@ export default function Styleguide() {
         <MoneyDates />
       </Suspense>
       <Patterns />
+      <PlanLimits />
     </main>
   );
 }

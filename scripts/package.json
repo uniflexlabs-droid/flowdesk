@@ -1,0 +1,5 @@
+{
+  "//": "Node scripts run as ES modules on Node's own TypeScript support (pnpm admin:set-plan, the plan-name check).",
+  "private": true,
+  "type": "module"
+}

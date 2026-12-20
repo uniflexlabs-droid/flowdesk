@@ -19,6 +19,7 @@ export const {
   createTestAccount,
   createTestWorkspace,
   runId,
+  setTestPlan,
   signInWithRetry,
 } = fixtures
 
