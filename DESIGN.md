@@ -185,6 +185,8 @@ Edit the generated files (they are ours). Put changes in the component's `cva` v
 
 > **Progress note (U03b, Nov 2026):** Calendar restyled: mono day numbers, today as an ink disc, the selected day violet, Monday first, uppercase muted weekdays, lucide chevrons. Money and date components in `components/flowdesk/`: `MoneyDisplay` (`tone`: default, muted, bad; `signed`), `MoneyInput` (₹ prefix, bigint paise, regroups on blur), `DateDisplay` (`<time>`, `mono` for tables, `withTime`), `DatePicker` (field-shaped button, Calendar in a popover, `YYYY-MM-DD` in and out). Feature code shows money and dates only through these (LB-01). `tests/lint/design-tokens.test.ts` fails CI on hex colours, stock greys or `dark:` in `app/` and `components/`.
 
+> **Progress note (U10b, Dec 2026):** Progress restyled (`components/ui/progress.tsx`): 6px `surface-2` track with an inset `line` ring; `tone` ink (default), violet (main meter), warning (amber, 80% of a limit) and full (coral, 100%). Alert gained a `warning` tone (amber). Small uppercase labels on `surface-2` or white use `muted-foreground`, not `dim`: `dim` fails contrast at 11px there (axe).
+
 ### 1.5 Status badge variants
 
 Add a `tone` variant to `Badge` and a small `StatusPill` wrapper in `components/flowdesk/status-pill.tsx`.
