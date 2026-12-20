@@ -67,8 +67,29 @@ describe("loadSetupChecklist", () => {
     expect(missing.ok).toBe(false)
   })
 
-  it("is empty today for a new workspace (U09b decision 1)", async () => {
-    const result = await loadSetupChecklist({ ...base, role: "owner", kind: "business" })
+  it("is empty today for a Freelancer workspace (U09b decision 1)", async () => {
+    const result = await loadSetupChecklist({ ...base, role: "owner", kind: "freelancer" })
     expect(result.ok && result.data).toMatchObject({ total: 0, items: [] })
+  })
+
+  it("marks Invite your team done once someone else is on the team or invited (U11b)", async () => {
+    const counts = (otherStaff: number, openInvites: number) => {
+      const head = (count: number) => {
+        const query = {
+          select: () => query,
+          eq: () => query,
+          in: () => query,
+          then: (resolve: (value: { count: number; error: null }) => unknown) => resolve({ count, error: null }),
+        }
+        return query
+      }
+      return {
+        from: (table: string) => head(table === "workspace_members" ? otherStaff : openInvites),
+      } as unknown as SupabaseClient<Database>
+    }
+    const check = SETUP_CHECKS["invite-team"]!
+    await expect(check({ supabase: counts(0, 0), workspaceId: "ws-1" })).resolves.toBe(false)
+    await expect(check({ supabase: counts(0, 1), workspaceId: "ws-1" })).resolves.toBe(true)
+    await expect(check({ supabase: counts(2, 0), workspaceId: "ws-1" })).resolves.toBe(true)
   })
 })

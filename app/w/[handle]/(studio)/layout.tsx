@@ -6,7 +6,7 @@ import { signOut } from "@/app/auth/actions"
 import { can, daysLeftText, trialDaysLeft, usageText, type Entitlements } from "@/modules/entitlements"
 import { PlanCard } from "@/modules/entitlements/components/plan-card"
 import type { WorkspacePlan } from "@/modules/entitlements/server"
-import { visibleNavigation } from "@/modules/identity"
+import { invitableRoles, visibleNavigation } from "@/modules/identity"
 import { ShellProvider, ShellRequestId } from "@/modules/identity/components/shell-context"
 import { StudioSidebar, StudioSidebarSkeleton } from "@/modules/identity/components/studio-sidebar"
 import { StudioTopBar, StudioTopBarSkeleton } from "@/modules/identity/components/studio-top-bar"
@@ -83,6 +83,11 @@ async function Sidebar({ params }: { params: Params }) {
           email: user.email,
           switchWorkspace: switchWorkspaceAction,
           signOut,
+          // PG-02 §6: Owner and Admin of a Business workspace (SI-AC-12).
+          inviteHref:
+            workspace.kind === "business" && invitableRoles(membership.role).length > 0
+              ? `${workspaceHome}/settings/team?invite=1`
+              : null,
         }}
       />
     </>

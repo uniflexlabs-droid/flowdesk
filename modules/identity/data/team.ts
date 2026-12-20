@@ -85,3 +85,26 @@ export function acceptInvitationRpc(supabase: Client, token: string) {
 export function workspaceHandle(supabase: Client, workspaceId: string) {
   return supabase.from("workspaces").select("handle").eq("id", workspaceId).maybeSingle()
 }
+
+/**
+ * For the "Invite your team" checklist item: staff other than the Owner, and
+ * open member invites. Heads only; RLS shows invites to Owner and Admin only.
+ */
+export async function teamSetupCounts(supabase: Client, workspaceId: string) {
+  const [staff, invites] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("user_id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId)
+      .in("role", ["admin", "member"]),
+    supabase
+      .from("invitations")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId)
+      .eq("kind", "member")
+      .eq("status", "pending"),
+  ])
+  if (staff.error) throw staff.error
+  if (invites.error) throw invites.error
+  return { otherStaff: staff.count ?? 0, openInvites: invites.count ?? 0 }
+}

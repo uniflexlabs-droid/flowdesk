@@ -1,7 +1,8 @@
 "use client"
 
 import { useTransition } from "react"
-import { CheckIcon, ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
+import Link from "next/link"
+import { CheckIcon, ChevronsUpDownIcon, LogOutIcon, UserPlusIcon } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
 
@@ -22,7 +23,8 @@ import { roleLabel } from "../domain/navigation"
 // Account menu with the workspace switcher (PG-02 §6, DESIGN.md 3 item 6):
 // who is signed in, every workspace they belong to (client memberships marked),
 // and Log out. "New workspace" and "Add account" are hidden in the MVP.
-// Settings and Invite members join when U12 and U11 build them.
+// "Invite members" shows for the Owner and Admins of a Business workspace
+// (U11); Settings joins when U12 builds it.
 
 export type MenuWorkspace = { handle: string; name: string; role: WorkspaceRole }
 
@@ -33,6 +35,10 @@ export type AccountMenuProps = {
   email: string | null
   switchWorkspace: (input: { handle: string }) => Promise<Result<never>>
   signOut: () => Promise<void>
+  /** Settings › Team with the invite sheet open; absent when this person can't invite here. */
+  inviteHref?: string | null
+  /** Closes the mobile navigation sheet when a menu link navigates. */
+  onNavigate?: () => void
 }
 
 function initial(name: string): string {
@@ -58,7 +64,16 @@ function WorkspaceMark({ name, className }: { name: string; className?: string }
   )
 }
 
-export function AccountMenu({ current, workspaces, fullName, email, switchWorkspace, signOut }: AccountMenuProps) {
+export function AccountMenu({
+  current,
+  workspaces,
+  fullName,
+  email,
+  switchWorkspace,
+  signOut,
+  inviteHref,
+  onNavigate,
+}: AccountMenuProps) {
   const [pending, startTransition] = useTransition()
 
   function open(handle: string) {
@@ -122,6 +137,12 @@ export function AccountMenu({ current, workspaces, fullName, email, switchWorksp
           })}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {inviteHref ? (
+          <DropdownMenuItem render={<Link href={inviteHref} />} onClick={onNavigate}>
+            <UserPlusIcon strokeWidth={1.8} aria-hidden="true" />
+            Invite members
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => startTransition(() => signOut())}>
           <LogOutIcon strokeWidth={1.8} aria-hidden="true" />
           Log out

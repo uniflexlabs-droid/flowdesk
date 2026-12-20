@@ -21,20 +21,27 @@ async function setFullName(userId: string, fullName: string) {
 
 const GREETING = /^Good (morning|afternoon|evening), Asha$/
 
-/** Every link inside the page body (not the shell) goes somewhere other than the 404. */
+/**
+ * Every link inside the page body (not the shell) opens a real page, then
+ * comes back. Opened in the browser: a streamed page answers 200 even when it
+ * renders the 404, and every page's HTML carries the 404's text for Next's
+ * not-found boundary, so the response alone can't tell.
+ */
 async function expectPageLinksResolve(page: Page) {
+  const back = page.url()
   const hrefs = await page
     .getByRole("main")
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))
   for (const href of hrefs) {
-    const response = await page.request.get(href)
-    expect(response.ok(), href).toBe(true)
-    expect(await response.text(), href).not.toContain("Page not found")
+    await page.goto(href)
+    await expect(page.getByRole("heading", { level: 1 }), href).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Page not found" }), href).toHaveCount(0)
   }
+  if (hrefs.length > 0) await page.goto(back)
 }
 
-test("a new workspace opens on the greeting and its setup state (U09-AC-04)", async ({ page }) => {
+test("a new Business workspace opens on the greeting and its setup checklist (U09-AC-04)", async ({ page }) => {
   const owner = await createOwnerAccount("dash-owner")
   await setFullName(owner.userId, "Asha Rao")
   await signInThroughUi(page, owner.email, owner.password)
@@ -43,10 +50,12 @@ test("a new workspace opens on the greeting and its setup state (U09-AC-04)", as
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(GREETING)
   await expect(page.getByText(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} [A-Z][a-z]+$/)).toBeVisible()
 
-  // No checklist item's page is built yet (U09b decision 1): the first-run state
-  // shows, and every link on the page reaches a real page.
-  await expect(page.getByTestId("setup-checklist")).toHaveCount(0)
-  await expect(page.getByText("Your studio at a glance")).toBeVisible()
+  // U11b: "Invite your team" is the first item with a page, so a new Business
+  // workspace sees the checklist, and every link on the page reaches a real page.
+  const checklist = page.getByTestId("setup-checklist")
+  await expect(checklist).toBeVisible()
+  await expect(checklist.getByTestId("setup-item")).toHaveCount(1)
+  await expect(checklist.getByTestId("setup-item")).toContainText("Invite your team")
   await expectPageLinksResolve(page)
   await expect(page).toHaveTitle(/Dashboard/)
   await expectNoSeriousA11yIssues(page)
@@ -71,7 +80,7 @@ test("the dashboard fits a 360px screen", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/w/${owner.handle}/dashboard$`))
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(GREETING)
-  await expect(page.getByText("Your studio at a glance")).toBeVisible()
+  await expect(page.getByTestId("setup-checklist")).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   await expectNoSeriousA11yIssues(page)
