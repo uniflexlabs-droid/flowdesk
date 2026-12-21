@@ -2,7 +2,7 @@ import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
 
 import type { Result } from "@/lib/result"
 
-// The server actions Settings › Workspace and Settings › Business hand to
+// The server actions the Settings pages hand to
 // their forms, already bound to the workspace's handle. Inputs are `unknown`
 // to the server: each action parses them again (rule 12).
 
@@ -21,6 +21,18 @@ export type WorkspaceActions = {
 
 export type BusinessActions = {
   updateBusiness: (input: unknown) => Promise<Result<void>>
+}
+
+export type PaymentsActions = {
+  updatePaymentDetails: (input: unknown) => Promise<Result<void>>
+}
+
+export type DocumentsActions = {
+  updateDocumentDefaults: (input: unknown) => Promise<Result<void>>
+}
+
+export type PortalActions = {
+  updatePortalDefaults: (input: unknown) => Promise<Result<void>>
 }
 
 export const SAVE_FAILED_MESSAGE = "We couldn't save your changes. Check your connection and try again."

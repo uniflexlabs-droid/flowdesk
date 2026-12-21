@@ -60,7 +60,15 @@ test("the Owner opens Settings from the sidebar and saves the workspace section"
   await expect(page).toHaveURL(new RegExp(`${settingsPath(owner.handle, "workspace")}$`))
   await expect(page.getByRole("heading", { level: 1, name: "Workspace" })).toBeVisible()
   const sections = page.getByRole("navigation", { name: "Settings sections" })
-  await expect(sections.getByRole("link")).toHaveText(["Workspace", "Business and tax", "Team", "Plan"])
+  await expect(sections.getByRole("link")).toHaveText([
+    "Workspace",
+    "Business and tax",
+    "Payments",
+    "Documents",
+    "Client portal",
+    "Team",
+    "Plan",
+  ])
   await expect(sections.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page")
   await expect(page).toHaveTitle(/Workspace settings/)
   await expectNoSeriousA11yIssues(page)
@@ -260,7 +268,7 @@ test("a Member gets the 404 on every workspace settings page (U12-AC-03)", async
   await expect((await navigationPanel(page)).getByRole("link", { name: "Settings" })).toHaveCount(0)
   await page.keyboard.press("Escape")
 
-  for (const section of ["", "workspace", "business", "plan"]) {
+  for (const section of ["", "workspace", "business", "payments", "documents", "portal", "plan"]) {
     await page.goto(settingsPath(owner.handle, section))
     await expect(page.getByRole("heading", { name: NOT_FOUND }), section || "index").toBeVisible()
   }

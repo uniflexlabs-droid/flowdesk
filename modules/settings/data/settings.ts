@@ -67,3 +67,24 @@ export function brandingBucket(supabase: Client) {
 export function logoPublicUrl(supabase: Client, path: string): string {
   return brandingBucket(supabase).getPublicUrl(path).data.publicUrl
 }
+
+// --- Payment details (U12c): Owner and Admin only, by RLS -------------------------
+
+export type PaymentDetailsRow = Database["public"]["Tables"]["workspace_payment_details"]["Row"]
+export type PaymentDetailsUpdate = Omit<
+  Database["public"]["Tables"]["workspace_payment_details"]["Update"],
+  "workspace_id" | "created_at" | "updated_at"
+>
+
+/** Hidden by RLS from anyone but the Owner and Admins: no row, not an error. */
+export function readPaymentDetailsRow(supabase: Client, workspaceId: string) {
+  return supabase.from("workspace_payment_details").select("*").eq("workspace_id", workspaceId).maybeSingle()
+}
+
+export function updatePaymentDetailsRow(supabase: Client, workspaceId: string, patch: PaymentDetailsUpdate) {
+  return supabase
+    .from("workspace_payment_details")
+    .update(patch)
+    .eq("workspace_id", workspaceId)
+    .select("workspace_id")
+}

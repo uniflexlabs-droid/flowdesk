@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database } from "@/lib/database.types"
 import { ok, toInternal, type Result } from "@/lib/result"
-import { businessDetailsDone } from "@/modules/settings/server"
+import { businessDetailsDone, paymentDetailsDone } from "@/modules/settings/server"
 
 import { teamSetupCounts } from "../data/team"
 import type { WorkspaceRole } from "../domain/landing"
@@ -32,6 +32,8 @@ export type SetupCheck = (ctx: SetupCheckContext) => Promise<boolean>
 export const SETUP_CHECKS: Partial<Record<SetupItemId, SetupCheck>> = {
   // U12b: legal name, address, state, PIN, and a GSTIN when registered.
   "business-details": businessDetailsDone,
+  // U12c: a UPI ID or a bank account.
+  "payment-details": paymentDetailsDone,
   // U11: someone besides the Owner is on the team, or an invite is out.
   "invite-team": async ({ supabase, workspaceId }) => {
     const { otherStaff, openInvites } = await teamSetupCounts(supabase, workspaceId)

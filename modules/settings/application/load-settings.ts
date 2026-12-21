@@ -8,6 +8,7 @@ import { err, ok, toInternal, type Result } from "@/lib/result"
 import { logoPublicUrl, readSettingsRow, readWorkspaceRow, type SettingsRow } from "../data/settings"
 import { isBrandColor, type BrandColor } from "../domain/branding"
 import { businessDetailsComplete } from "../domain/business"
+import { parseStoredSchedule, type DocumentPrefixes, type ScheduleItem } from "../domain/documents"
 import { normalizeWorkingDays, toHourMinute, type Weekday } from "../domain/working-hours"
 import { settingsError, type SettingsContext } from "./settings-errors"
 
@@ -36,6 +37,40 @@ export type LoadedSettings = {
     canBrand: boolean
   }
   workingHours: { days: Weekday[]; startsAt: string; endsAt: string }
+  /** Settings › Documents (U12c). */
+  documents: {
+    prefixes: DocumentPrefixes
+    paymentTermsDays: number
+    paymentSchedule: ScheduleItem[]
+    defaultTerms: string | null
+    invoiceFooter: string | null
+    /** As stored; reminders run only when `canRemind` too (U33 checks again). */
+    paymentRemindersEnabled: boolean
+    /** invoices.reminders: the plan includes automatic reminders. */
+    canRemind: boolean
+  }
+  /** Settings › Client portal (U12c): what new clients' portals show. */
+  portal: { showInvoices: boolean; showProgress: boolean; allowMessages: boolean }
+}
+
+function toDocuments(row: SettingsRow, canRemind: boolean): LoadedSettings["documents"] {
+  return {
+    prefixes: {
+      invoice: row.invoice_prefix,
+      retainer: row.retainer_prefix,
+      creditNote: row.credit_note_prefix,
+      receipt: row.receipt_prefix,
+      quotation: row.quotation_prefix,
+      scope: row.scope_prefix,
+      contract: row.contract_prefix,
+    },
+    paymentTermsDays: row.payment_terms_days,
+    paymentSchedule: parseStoredSchedule(row.default_payment_schedule),
+    defaultTerms: row.default_terms,
+    invoiceFooter: row.invoice_footer,
+    paymentRemindersEnabled: row.payment_reminders_enabled,
+    canRemind,
+  }
 }
 
 function toBusiness(row: SettingsRow): LoadedSettings["business"] {
@@ -56,7 +91,7 @@ function toBusiness(row: SettingsRow): LoadedSettings["business"] {
 }
 
 /**
- * Everything Settings › Workspace and Settings › Business show (U12). Staff
+ * Everything the Settings pages show but payment details (U12). Staff
  * can read it (working hours feed task time); the pages themselves are for
  * Owner and Admin (ST-01).
  */
@@ -94,6 +129,12 @@ export async function loadSettings(ctx: SettingsContext): Promise<Result<LoadedS
         days: normalizeWorkingDays(row.working_days),
         startsAt: toHourMinute(row.work_starts_at),
         endsAt: toHourMinute(row.work_ends_at),
+      },
+      documents: toDocuments(row, can(entitlements.data, "invoices.reminders")),
+      portal: {
+        showInvoices: row.portal_show_invoices,
+        showProgress: row.portal_show_progress,
+        allowMessages: row.portal_allow_messages,
       },
     })
   } catch (error) {
