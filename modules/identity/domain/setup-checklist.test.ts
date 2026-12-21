@@ -48,11 +48,12 @@ describe("SETUP_ITEMS", () => {
     }
   })
 
-  it("shows Add business details and Invite your team today, to managers only (U11b, U12b)", () => {
-    expect(ids(visibleSetupItems({ role: "owner", kind: "business" }))).toEqual(["business-details", "invite-team"])
-    expect(ids(visibleSetupItems({ role: "admin", kind: "business" }))).toEqual(["business-details", "invite-team"])
+  it("shows business details, payment details and Invite your team today, to managers only (U11b, U12b, U12c)", () => {
+    const business = ["business-details", "payment-details", "invite-team"]
+    expect(ids(visibleSetupItems({ role: "owner", kind: "business" }))).toEqual(business)
+    expect(ids(visibleSetupItems({ role: "admin", kind: "business" }))).toEqual(business)
     expect(visibleSetupItems({ role: "member", kind: "business" })).toEqual([])
-    expect(ids(visibleSetupItems({ role: "owner", kind: "freelancer" }))).toEqual(["business-details"])
+    expect(ids(visibleSetupItems({ role: "owner", kind: "freelancer" }))).toEqual(["business-details", "payment-details"])
   })
 })
 

@@ -5,7 +5,8 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
 import { err, toInternal, type Result } from "@/lib/result"
 
-// Turns the settings functions' and checks' errors (u12_workspace_settings)
+// Turns the settings functions' and checks' errors (u12_workspace_settings,
+// u12_payments_documents)
 // into Result codes, so every use case answers the same way.
 
 export type SettingsContext = {
@@ -27,9 +28,16 @@ const SAFE_MESSAGES = new Set([
   "Only the Owner can switch to Business",
   "This workspace is already a Business workspace",
   "Your plan doesn't include portal branding",
+  "Your plan doesn't include automatic payment reminders",
 ])
 
 export const BRANDING_NOT_IN_PLAN_MESSAGE = "Your plan doesn't include portal branding."
+export const REMINDERS_NOT_IN_PLAN_MESSAGE = "Your plan doesn't include automatic payment reminders."
+
+/** The database's 53400 says which feature is missing (u12_workspace_settings, u12_payments_documents). */
+const NOT_IN_PLAN: Record<string, string> = {
+  "Your plan doesn't include automatic payment reminders": REMINDERS_NOT_IN_PLAN_MESSAGE,
+}
 
 const safe = (error: PostgrestError) => (SAFE_MESSAGES.has(error.message) ? { message: error.message } : undefined)
 
@@ -47,7 +55,7 @@ export function settingsError(error: PostgrestError, requestId: string, context:
     case "23503":
       return err("VALIDATION", requestId)
     case "53400":
-      return err("LIMIT_REACHED", requestId, { message: BRANDING_NOT_IN_PLAN_MESSAGE })
+      return err("LIMIT_REACHED", requestId, { message: NOT_IN_PLAN[error.message] ?? BRANDING_NOT_IN_PLAN_MESSAGE })
     case "28000":
       return err("UNAUTHENTICATED", requestId)
     default:

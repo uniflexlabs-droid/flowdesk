@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { Database } from "@/lib/database.types"
 
 import { SETUP_ITEMS, type SetupItem } from "../domain/setup-checklist"
-import { businessDetailsDone } from "@/modules/settings/server"
+import { businessDetailsDone, paymentDetailsDone } from "@/modules/settings/server"
 
 import { SETUP_CHECKS, loadSetupChecklist, type SetupCheck } from "./load-setup-checklist"
 
@@ -24,6 +24,10 @@ describe("loadSetupChecklist", () => {
 
   it("checks Add business details through the settings module (U12b)", () => {
     expect(SETUP_CHECKS["business-details"]).toBe(businessDetailsDone)
+  })
+
+  it("checks Add payment details through the settings module (U12c)", () => {
+    expect(SETUP_CHECKS["payment-details"]).toBe(paymentDetailsDone)
   })
 
   it("runs only the visible items' checks, with the workspace, and marks done what exists", async () => {
@@ -74,17 +78,19 @@ describe("loadSetupChecklist", () => {
     expect(missing.ok).toBe(false)
   })
 
-  it("shows a Freelancer workspace Add business details only today, done when the check says so (U12b)", async () => {
+  it("shows a Freelancer workspace business and payment details today, done when the checks say so (U12b, U12c)", async () => {
     const businessCheck = vi.fn<SetupCheck>(async () => false)
+    const paymentCheck = vi.fn<SetupCheck>(async () => true)
     const result = await loadSetupChecklist({
       ...base,
       role: "owner",
       kind: "freelancer",
-      checks: { "business-details": businessCheck },
+      checks: { "business-details": businessCheck, "payment-details": paymentCheck },
     })
     expect(businessCheck).toHaveBeenCalledWith({ supabase, workspaceId: "ws-1" })
-    expect(result.ok && result.data).toMatchObject({ total: 1, doneCount: 0, complete: false })
-    expect(result.ok && result.data.items.map((item) => item.id)).toEqual(["business-details"])
+    expect(paymentCheck).toHaveBeenCalledWith({ supabase, workspaceId: "ws-1" })
+    expect(result.ok && result.data).toMatchObject({ total: 2, doneCount: 1, complete: false })
+    expect(result.ok && result.data.items.map((item) => item.id)).toEqual(["business-details", "payment-details"])
   })
 
   it("marks Invite your team done once someone else is on the team or invited (U11b)", async () => {
