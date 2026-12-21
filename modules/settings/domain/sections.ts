@@ -1,0 +1,35 @@
+import type { WorkspaceKind, WorkspaceRole } from "@/modules/identity"
+
+// The Settings sections (mvp-plan U12, §3.5) and who sees each. Pages still
+// check access themselves; this only decides what the section nav lists.
+// U12c adds Payments, Documents and Client portal; U12d adds Account.
+
+export type SettingsSection = {
+  slug: string
+  label: string
+  group: "Workspace"
+  /** Staff roles that open it (ST-01: workspace settings are Owner and Admin). */
+  roles: readonly WorkspaceRole[]
+  kinds?: readonly WorkspaceKind[]
+}
+
+const MANAGERS = ["owner", "admin"] as const satisfies readonly WorkspaceRole[]
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
+  { slug: "workspace", label: "Workspace", group: "Workspace", roles: MANAGERS },
+  { slug: "business", label: "Business and tax", group: "Workspace", roles: MANAGERS },
+  // Members read the team list (§3.5, U11b).
+  { slug: "team", label: "Team", group: "Workspace", roles: ["owner", "admin", "member"], kinds: ["business"] },
+  { slug: "plan", label: "Plan", group: "Workspace", roles: MANAGERS },
+]
+
+export function visibleSettingsSections({ role, kind }: { role: WorkspaceRole; kind: WorkspaceKind }): SettingsSection[] {
+  return SETTINGS_SECTIONS.filter(
+    (section) => section.roles.includes(role) && (!section.kinds || section.kinds.includes(kind)),
+  )
+}
+
+/** Where /settings sends this person, or null for the 404 (Members until U12d's Account). */
+export function settingsLandingSlug(role: WorkspaceRole): string | null {
+  return role === "owner" || role === "admin" ? "workspace" : null
+}

@@ -11,7 +11,7 @@ import { emailOnlySchema } from "@/lib/auth/schemas"
 
 import { AuthCard } from "./auth-card"
 import { FormAlert } from "./form-alert"
-import { FormField } from "./form-field"
+import { FormField } from "@/components/flowdesk/form-field"
 import { ResendButton } from "./resend-button"
 import { SubmitButton } from "./submit-button"
 import { useAuthSubmit } from "./use-auth-submit"

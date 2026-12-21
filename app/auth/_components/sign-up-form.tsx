@@ -18,7 +18,7 @@ import { AuthCard } from "./auth-card";
 import { Divider } from "./divider";
 import { EmailCodeRequest } from "./email-code-request";
 import { FormAlert } from "./form-alert";
-import { FormField } from "./form-field";
+import { FormField } from "@/components/flowdesk/form-field";
 import { GOOGLE_AUTH_ENABLED, GoogleButton } from "./google-button";
 import type { InvitedSignIn } from "./invited-email";
 import { INVITED_HINT } from "./login-form";

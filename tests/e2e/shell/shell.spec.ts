@@ -30,8 +30,9 @@ test("Owner, Admin and Member each see the sidebar their role allows (U09-AC-01)
   const admin = await createAccountIn("shell-nav-admin", owner.workspaceId, "admin")
   const member = await createAccountIn("shell-nav-member", owner.workspaceId, "member")
 
-  // Only Dashboard's page exists so far; every other §4.4 item is hidden until
-  // its unit builds it (U09a decision 1). The full matrix is unit-tested.
+  // Only Dashboard and Settings (U12b, Owner and Admin) exist so far; every
+  // other §4.4 item is hidden until its unit builds it (U09a decision 1). The
+  // full matrix is unit-tested.
   for (const [account, role] of [
     [owner, "Owner"],
     [admin, "Admin"],
@@ -43,7 +44,7 @@ test("Owner, Admin and Member each see the sidebar their role allows (U09-AC-01)
     expect(await sidebarLinks(page)).toEqual(["Dashboard"])
     const panel = await navigationPanel(page)
     await expect(panel.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page")
-    await expect(panel.getByRole("link", { name: "Settings" })).toHaveCount(0)
+    await expect(panel.getByRole("link", { name: "Settings" })).toHaveCount(role === "Member" ? 0 : 1)
     await expect(await accountMenuTrigger(page)).toContainText(role)
     await page.keyboard.press("Escape")
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dashboard")

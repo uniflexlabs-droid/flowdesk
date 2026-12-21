@@ -1,10 +1,12 @@
 import { Suspense } from "react"
+import Link from "next/link"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 
 import { EmptyState } from "@/components/flowdesk/empty-state"
 import { PageHeader } from "@/components/flowdesk/page-header"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { createClient } from "@/lib/server"
 import { invitableRoles, type TeamRole } from "@/modules/identity"
@@ -32,7 +34,7 @@ type Props = PageProps<"/w/[handle]/settings/team">
 
 // Settings › Team (U11b, PG-02 §5.1): the team and its seats for every staff
 // member (§3.5), invites and member changes for the Owner and Admins. U12 puts
-// it in the Settings navigation.
+// it in the Settings navigation and links the Freelancer state to the switch.
 export default function TeamPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<TeamSkeleton />}>
@@ -96,10 +98,17 @@ async function Team({ params, searchParams }: Props) {
       />
 
       {!isBusiness ? (
-        // TM-04, SI-AC-12. The link to the conversion setting arrives with U12.
+        // TM-04, SI-AC-12. Only the Owner can switch (ST-05); the setting says so to Admins.
         <EmptyState
           title="Switch to Business to add your team"
           description="Business workspaces can invite teammates, give them access and approve their work."
+          action={
+            role === "owner" || role === "admin" ? (
+              <Button variant="outline" render={<Link href={`${workspaceHome}/settings/workspace#switch-to-business`} />}>
+                Switch to Business in Settings
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
 

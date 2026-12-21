@@ -16,7 +16,9 @@ import {
 
 // FlowDesk select (DESIGN.md 1.4): the trigger looks like Input (10px radius,
 // 1.5px line-strong border, ink border when open or focused); the list uses the
-// shared popup surface, with the selected row in lilac at 30%.
+// shared popup surface, with the selected row in lilac at 30%. The placeholder
+// is muted, not dim like Input's: here it is real text, so it must pass
+// contrast (found by axe in U12b).
 
 const Select = SelectPrimitive.Root
 
@@ -45,7 +47,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-input border-[1.5px] border-line-strong bg-background text-left text-base leading-5 whitespace-nowrap text-ink transition-colors duration-300 ease-flow outline-none select-none focus-visible:border-ink data-popup-open:border-ink data-placeholder:text-dim disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted-foreground aria-invalid:border-bad-ink data-[size=default]:px-3 data-[size=default]:py-2.75 data-[size=sm]:px-2.5 data-[size=sm]:py-1.5 md:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-input border-[1.5px] border-line-strong bg-background text-left text-base leading-5 whitespace-nowrap text-ink transition-colors duration-300 ease-flow outline-none select-none focus-visible:border-ink data-popup-open:border-ink data-placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted-foreground aria-invalid:border-bad-ink data-[size=default]:px-3 data-[size=default]:py-2.75 data-[size=sm]:px-2.5 data-[size=sm]:py-1.5 md:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

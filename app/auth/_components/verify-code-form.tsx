@@ -11,7 +11,7 @@ import { verifyEmailCode } from "@/app/auth/actions"
 import { verifyCodeSchema } from "@/lib/auth/schemas"
 
 import { FormAlert } from "./form-alert"
-import { FieldMessage } from "./form-field"
+import { FieldMessage } from "@/components/flowdesk/form-field"
 import { ResendButton } from "./resend-button"
 import { SubmitButton } from "./submit-button"
 import { useAuthSubmit } from "./use-auth-submit"

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-import { FieldMessage } from "./form-field"
+import { FieldMessage } from "@/components/flowdesk/form-field"
 
 const RULE = "Use at least 8 characters with a letter and a number"
 

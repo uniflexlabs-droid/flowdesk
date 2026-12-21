@@ -7,6 +7,7 @@ import { can, daysLeftText, trialDaysLeft, usageText, type Entitlements } from "
 import { PlanCard } from "@/modules/entitlements/components/plan-card"
 import type { WorkspacePlan } from "@/modules/entitlements/server"
 import { invitableRoles, visibleNavigation } from "@/modules/identity"
+import { settingsLandingSlug } from "@/modules/settings"
 import { ShellProvider, ShellRequestId } from "@/modules/identity/components/shell-context"
 import { StudioSidebar, StudioSidebarSkeleton } from "@/modules/identity/components/studio-sidebar"
 import { StudioTopBar, StudioTopBarSkeleton } from "@/modules/identity/components/studio-top-bar"
@@ -88,6 +89,7 @@ async function Sidebar({ params }: { params: Params }) {
             workspace.kind === "business" && invitableRoles(membership.role).length > 0
               ? `${workspaceHome}/settings/team?invite=1`
               : null,
+          settingsHref: settingsLandingSlug(membership.role) ? `${workspaceHome}/settings` : null,
         }}
       />
     </>

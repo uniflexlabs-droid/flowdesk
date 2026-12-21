@@ -16,3 +16,4 @@ export {
   type LogoUpload,
 } from "./application/branding"
 export { convertToBusiness } from "./application/convert-to-business"
+export { businessDetailsDone } from "./application/business-details-done"
