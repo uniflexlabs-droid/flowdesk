@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { FormAlert } from "@/app/auth/_components/form-alert"
-import { FormField } from "@/app/auth/_components/form-field"
+import { FormField } from "@/components/flowdesk/form-field"
 import { SubmitButton } from "@/app/auth/_components/submit-button"
 import { isNavigationError } from "@/app/auth/_components/use-auth-submit"
 import type { Result } from "@/lib/result"

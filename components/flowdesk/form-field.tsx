@@ -1,5 +1,8 @@
 "use client"
 
+// Form field (DESIGN.md 1.4): visible label, input, then the hint or the error.
+// Shared by the auth pages and module forms (moved from app/auth in U12b).
+
 import { useId } from "react"
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
 import { cn } from "cn"
@@ -16,9 +19,11 @@ export type FormFieldProps<TValues extends FieldValues> = {
   hint?: React.ReactNode
   readOnly?: boolean
   className?: string
+  /** On the input itself, e.g. `num` for codes shown in mono. */
+  inputClassName?: string
 } & Pick<
   React.ComponentProps<"input">,
-  "type" | "autoComplete" | "inputMode" | "placeholder" | "autoCapitalize" | "spellCheck" | "autoFocus"
+  "type" | "autoComplete" | "inputMode" | "placeholder" | "autoCapitalize" | "spellCheck" | "autoFocus" | "maxLength" | "step"
 >
 
 /** Visible label, input, then the hint or the error (12px bad-ink) under it. */
@@ -30,6 +35,7 @@ export function FormField<TValues extends FieldValues>({
   hint,
   readOnly,
   className,
+  inputClassName,
   ...inputProps
 }: FormFieldProps<TValues>) {
   const id = useId()
@@ -46,6 +52,7 @@ export function FormField<TValues extends FieldValues>({
       <Input
         id={id}
         readOnly={readOnly}
+        className={inputClassName}
         aria-invalid={message ? true : undefined}
         aria-describedby={describedBy}
         {...inputProps}

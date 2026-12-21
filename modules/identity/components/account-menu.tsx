@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import Link from "next/link"
-import { CheckIcon, ChevronsUpDownIcon, LogOutIcon, UserPlusIcon } from "lucide-react"
+import { CheckIcon, ChevronsUpDownIcon, LogOutIcon, SettingsIcon, UserPlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -24,7 +24,7 @@ import { WorkspaceMark } from "./workspace-mark"
 // who is signed in, every workspace they belong to (client memberships marked),
 // and Log out. "New workspace" and "Add account" are hidden in the MVP.
 // "Invite members" shows for the Owner and Admins of a Business workspace
-// (U11); Settings joins when U12 builds it.
+// (U11); Settings for the Owner and Admins (U12).
 
 export type MenuWorkspace = { handle: string; name: string; role: WorkspaceRole }
 
@@ -37,6 +37,8 @@ export type AccountMenuProps = {
   signOut: () => Promise<void>
   /** Settings › Team with the invite sheet open; absent when this person can't invite here. */
   inviteHref?: string | null
+  /** Settings; absent when this person has no Settings page yet (Members until U12d). */
+  settingsHref?: string | null
   /** Closes the mobile navigation sheet when a menu link navigates. */
   onNavigate?: () => void
 }
@@ -54,6 +56,7 @@ export function AccountMenu({
   switchWorkspace,
   signOut,
   inviteHref,
+  settingsHref,
   onNavigate,
 }: AccountMenuProps) {
   const [pending, startTransition] = useTransition()
@@ -123,6 +126,12 @@ export function AccountMenu({
           <DropdownMenuItem render={<Link href={inviteHref} />} onClick={onNavigate}>
             <UserPlusIcon strokeWidth={1.8} aria-hidden="true" />
             Invite members
+          </DropdownMenuItem>
+        ) : null}
+        {settingsHref ? (
+          <DropdownMenuItem render={<Link href={settingsHref} />} onClick={onNavigate}>
+            <SettingsIcon strokeWidth={1.8} aria-hidden="true" />
+            Settings
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onClick={() => startTransition(() => signOut())}>

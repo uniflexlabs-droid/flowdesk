@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from "vitest"
 import type { Database } from "@/lib/database.types"
 
 import { SETUP_ITEMS, type SetupItem } from "../domain/setup-checklist"
+import { businessDetailsDone } from "@/modules/settings/server"
+
 import { SETUP_CHECKS, loadSetupChecklist, type SetupCheck } from "./load-setup-checklist"
 
+vi.mock("server-only", () => ({}))
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 
 const supabase = {} as SupabaseClient<Database>
@@ -17,6 +20,10 @@ describe("loadSetupChecklist", () => {
     for (const item of SETUP_ITEMS.filter((i) => i.available)) {
       expect(SETUP_CHECKS[item.id], item.id).toBeTypeOf("function")
     }
+  })
+
+  it("checks Add business details through the settings module (U12b)", () => {
+    expect(SETUP_CHECKS["business-details"]).toBe(businessDetailsDone)
   })
 
   it("runs only the visible items' checks, with the workspace, and marks done what exists", async () => {
@@ -67,9 +74,17 @@ describe("loadSetupChecklist", () => {
     expect(missing.ok).toBe(false)
   })
 
-  it("is empty today for a Freelancer workspace (U09b decision 1)", async () => {
-    const result = await loadSetupChecklist({ ...base, role: "owner", kind: "freelancer" })
-    expect(result.ok && result.data).toMatchObject({ total: 0, items: [] })
+  it("shows a Freelancer workspace Add business details only today, done when the check says so (U12b)", async () => {
+    const businessCheck = vi.fn<SetupCheck>(async () => false)
+    const result = await loadSetupChecklist({
+      ...base,
+      role: "owner",
+      kind: "freelancer",
+      checks: { "business-details": businessCheck },
+    })
+    expect(businessCheck).toHaveBeenCalledWith({ supabase, workspaceId: "ws-1" })
+    expect(result.ok && result.data).toMatchObject({ total: 1, doneCount: 0, complete: false })
+    expect(result.ok && result.data.items.map((item) => item.id)).toEqual(["business-details"])
   })
 
   it("marks Invite your team done once someone else is on the team or invited (U11b)", async () => {

@@ -90,7 +90,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "payments", label: "Payments", href: "/payments", icon: "payments", group: "money", roles: MANAGERS, feature: "invoices", unit: "U30", available: false },
   { id: "expenses", label: "Expenses", href: "/expenses", icon: "expenses", group: "money", roles: MANAGERS, feature: "invoices", unit: "U32", available: false },
   { id: "docs", label: "Docs", href: "/docs", icon: "docs", group: "docs", roles: STAFF, feature: "docs", unit: "U34", available: false },
-  { id: "settings", label: "Settings", href: "/settings", icon: "settings", group: "footer", roles: MANAGERS, unit: "U12", available: false },
+  { id: "settings", label: "Settings", href: "/settings", icon: "settings", group: "footer", roles: MANAGERS, unit: "U12", available: true },
 ]
 
 export type NavigationInput = {

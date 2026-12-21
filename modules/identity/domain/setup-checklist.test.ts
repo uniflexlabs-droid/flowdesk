@@ -48,11 +48,11 @@ describe("SETUP_ITEMS", () => {
     }
   })
 
-  it("shows only Invite your team today, to Business managers (U11b)", () => {
-    expect(ids(visibleSetupItems({ role: "owner", kind: "business" }))).toEqual(["invite-team"])
-    expect(ids(visibleSetupItems({ role: "admin", kind: "business" }))).toEqual(["invite-team"])
+  it("shows Add business details and Invite your team today, to managers only (U11b, U12b)", () => {
+    expect(ids(visibleSetupItems({ role: "owner", kind: "business" }))).toEqual(["business-details", "invite-team"])
+    expect(ids(visibleSetupItems({ role: "admin", kind: "business" }))).toEqual(["business-details", "invite-team"])
     expect(visibleSetupItems({ role: "member", kind: "business" })).toEqual([])
-    expect(visibleSetupItems({ role: "owner", kind: "freelancer" })).toEqual([])
+    expect(ids(visibleSetupItems({ role: "owner", kind: "freelancer" }))).toEqual(["business-details"])
   })
 })
 

@@ -91,6 +91,18 @@ describe("AccountMenu", () => {
     expect(onNavigate).toHaveBeenCalled()
   })
 
+  it("shows Settings only with a link (PG-02 §6, U12b)", async () => {
+    render(<AccountMenu {...props()} />)
+    openMenu()
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull()
+    cleanup()
+
+    render(<AccountMenu {...props({ settingsHref: "/w/acme/settings" })} />)
+    openMenu()
+    const item = await screen.findByRole("menuitem", { name: "Settings" })
+    expect(item.getAttribute("href")).toBe("/w/acme/settings")
+  })
+
   it("logs out", async () => {
     const p = props()
     render(<AccountMenu {...p} />)

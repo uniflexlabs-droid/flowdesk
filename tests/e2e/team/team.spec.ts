@@ -134,7 +134,9 @@ test("the Owner invites from the account menu, resends, copies a new link and ca
   await sendInvite(page, { name: "Ravi Menon", email: inviteEmail("ravi") })
   await page.goto(`/w/${owner.handle}/dashboard`)
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-  await expect(page.getByTestId("setup-checklist")).toHaveCount(0)
+  await expect(
+    page.getByTestId("setup-checklist").getByTestId("setup-item").filter({ hasText: "Invite your team" }),
+  ).toHaveAttribute("data-done", "true")
 })
 
 test("the Owner changes access and hands over ownership with type-to-confirm", async ({ page }) => {
@@ -224,6 +226,11 @@ test("a Freelancer workspace has no team invites (TM-04, SI-AC-12)", async ({ pa
   await signInThroughUi(page, account.email, account.password, teamPath(handle))
   await expect(page).toHaveURL(new RegExp(`${teamPath(handle)}$`))
   await expect(page.getByText("Switch to Business to add your team")).toBeVisible()
+  // U12b: the empty state links to the switch in Settings › Workspace.
+  await expect(page.getByRole("link", { name: "Switch to Business in Settings" })).toHaveAttribute(
+    "href",
+    `/w/${handle}/settings/workspace#switch-to-business`,
+  )
   await expect(page.getByRole("button", { name: "Invite member" })).toHaveCount(0)
   await expect(page.getByText("Pending invites")).toHaveCount(0)
   const menu = await openAccountMenu(page)

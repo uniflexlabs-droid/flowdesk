@@ -66,10 +66,11 @@ describe("visibleNavigation: the §4.4 / §3.5 matrix with every page built", ()
 })
 
 describe("visibleNavigation: availability and plan", () => {
-  it("hides items whose page doesn't exist yet: today every role sees Dashboard only", () => {
-    for (const role of ["owner", "admin", "member"] as const) {
-      expect(ids({ role })).toEqual(["dashboard"])
+  it("hides items whose page doesn't exist yet: today managers see Dashboard and Settings, Members Dashboard", () => {
+    for (const role of ["owner", "admin"] as const) {
+      expect(ids({ role })).toEqual(["dashboard", "settings"])
     }
+    expect(ids({ role: "member" })).toEqual(["dashboard"])
   })
 
   it("hides an item when the plan lacks its feature", () => {

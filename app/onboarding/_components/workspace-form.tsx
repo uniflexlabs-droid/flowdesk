@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { BriefcaseIcon, UserIcon } from "lucide-react"
 import { useController, useForm, useWatch } from "react-hook-form"
 
-import { FieldMessage, FormField } from "@/app/auth/_components/form-field"
+import { FieldMessage, FormField } from "@/components/flowdesk/form-field"
 import { FormAlert } from "@/app/auth/_components/form-alert"
 import { SubmitButton } from "@/app/auth/_components/submit-button"
 import { useAuthSubmit } from "@/app/auth/_components/use-auth-submit"
