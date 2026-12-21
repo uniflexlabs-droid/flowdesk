@@ -171,6 +171,28 @@ export type Database = {
           },
         ]
       }
+      india_states: {
+        Row: {
+          code: string
+          is_union_territory: boolean
+          name: string
+          selectable: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          is_union_territory?: boolean
+          name: string
+          selectable?: boolean
+        }
+        Update: {
+          code?: string
+          is_union_territory?: boolean
+          name?: string
+          selectable?: boolean
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -421,6 +443,88 @@ export type Database = {
           },
         ]
       }
+      workspace_settings: {
+        Row: {
+          address_line1: string | null
+          address_line2: string | null
+          brand_color: string | null
+          city: string | null
+          created_at: string
+          default_gst_rate_bp: number
+          default_sac_code: string | null
+          gst_registered: boolean
+          gstin: string | null
+          legal_name: string | null
+          logo_path: string | null
+          pan: string | null
+          pin_code: string | null
+          state_code: string | null
+          updated_at: string
+          work_ends_at: string
+          work_starts_at: string
+          working_days: number[]
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_line1?: string | null
+          address_line2?: string | null
+          brand_color?: string | null
+          city?: string | null
+          created_at?: string
+          default_gst_rate_bp?: number
+          default_sac_code?: string | null
+          gst_registered?: boolean
+          gstin?: string | null
+          legal_name?: string | null
+          logo_path?: string | null
+          pan?: string | null
+          pin_code?: string | null
+          state_code?: string | null
+          updated_at?: string
+          work_ends_at?: string
+          work_starts_at?: string
+          working_days?: number[]
+          workspace_id: string
+        }
+        Update: {
+          address_line1?: string | null
+          address_line2?: string | null
+          brand_color?: string | null
+          city?: string | null
+          created_at?: string
+          default_gst_rate_bp?: number
+          default_sac_code?: string | null
+          gst_registered?: boolean
+          gstin?: string | null
+          legal_name?: string | null
+          logo_path?: string | null
+          pan?: string | null
+          pin_code?: string | null
+          state_code?: string | null
+          updated_at?: string
+          work_ends_at?: string
+          work_starts_at?: string
+          working_days?: number[]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_settings_state_code_fkey"
+            columns: ["state_code"]
+            isOneToOne: false
+            referencedRelation: "india_states"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "workspace_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspaces: {
         Row: {
           created_at: string
@@ -483,6 +587,18 @@ export type Database = {
       cancel_invitation: {
         Args: { p_invitation_id: string; p_request_id?: string }
         Returns: undefined
+      }
+      change_workspace_handle: {
+        Args: {
+          p_handle: string
+          p_request_id?: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      convert_to_business: {
+        Args: { p_request_id?: string; p_workspace_id: string }
+        Returns: boolean
       }
       create_workspace: {
         Args: {
@@ -613,6 +729,10 @@ export type Database = {
           p_user_id: string
           p_workspace_id: string
         }
+        Returns: undefined
+      }
+      update_workspace: {
+        Args: { p_name: string; p_time_zone: string; p_workspace_id: string }
         Returns: undefined
       }
       workspace_entitlements: {

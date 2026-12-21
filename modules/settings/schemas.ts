@@ -1,0 +1,187 @@
+import { z } from "zod"
+
+import { WORKSPACE_NAME_MAX, WORKSPACE_NAME_MIN } from "@/modules/identity"
+import { gstinMatchesPan, gstinSchema, gstinStateCode, panSchema, pinSchema } from "@/lib/validators"
+
+import { BRAND_COLORS, LOGO_MAX_BYTES, LOGO_TYPES, type LogoType } from "./domain/branding"
+import { ADDRESS_LINE_MAX, CITY_MAX, GST_RATES_BP, LEGAL_NAME_MAX } from "./domain/business"
+import { stateByCode } from "./domain/states"
+import { TIME_RE, WEEKDAYS, normalizeWorkingDays, startsBeforeEnds, type Weekday } from "./domain/working-hours"
+
+// Settings › Workspace and Settings › Business and tax (mvp-plan U12). The same
+// schemas drive the forms (U12b) and the use cases (§2.8). Unknown keys
+// (workspaceId, role) are dropped, so they never reach the database. The
+// database repeats every rule as a check (u12_workspace_settings).
+
+export const SETTINGS_MESSAGES = {
+  workspaceName: `Use ${WORKSPACE_NAME_MIN} to ${WORKSPACE_NAME_MAX} characters`,
+  timeZone: "Pick a time zone from the list",
+  workingDays: "Pick at least one working day",
+  time: "Enter a time like 10:00",
+  endsAfterStarts: "End time must be after the start time",
+  handle: "Use 3 to 40 lowercase letters, numbers and single hyphens",
+  legalName: `Use ${LEGAL_NAME_MAX} characters or fewer`,
+  addressLine: `Use ${ADDRESS_LINE_MAX} characters or fewer`,
+  city: `Use ${CITY_MAX} characters or fewer`,
+  state: "Pick your state",
+  gstinRequired: "Enter your GSTIN, or turn off GST registration",
+  panMismatch: "This PAN doesn't match the one in your GSTIN",
+  sac: "Enter a 6-digit SAC code starting with 99",
+  gstRate: "Pick one of the GST rates",
+  brandColor: "Pick one of the colours",
+  logoType: "Upload a PNG, JPG or WebP image",
+  logoSize: "Upload an image up to 2 MB",
+} as const
+
+/** ST-02, U12-AC-01: names the state the GSTIN belongs to. */
+export function gstinStateMessage(gstin: string): string {
+  const state = stateByCode(gstinStateCode(gstin))
+  return state
+    ? `This GSTIN is for ${state.name}. Pick that state or check the number.`
+    : "This GSTIN's state code doesn't match your state. Check the number."
+}
+
+/** Blank → null; otherwise trimmed and checked by `schema`. */
+function optionalText(max: number, message: string) {
+  return z
+    .string()
+    .trim()
+    .max(max, { error: message })
+    .transform((value) => (value === "" ? null : value))
+    .nullish()
+    .transform((value) => value ?? null)
+}
+
+function optionalCode<T extends z.ZodType<string, string>>(schema: T) {
+  return z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : value))
+    .pipe(schema.nullable())
+    .nullish()
+    .transform((value) => value ?? null)
+}
+
+// --- Workspace -----------------------------------------------------------------
+
+export function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-IN", { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const workspaceSchema = z
+  .object({
+    name: z
+      .string({ error: SETTINGS_MESSAGES.workspaceName })
+      .trim()
+      .min(WORKSPACE_NAME_MIN, { error: SETTINGS_MESSAGES.workspaceName })
+      .max(WORKSPACE_NAME_MAX, { error: SETTINGS_MESSAGES.workspaceName }),
+    timeZone: z
+      .string({ error: SETTINGS_MESSAGES.timeZone })
+      .min(1, { error: SETTINGS_MESSAGES.timeZone })
+      .max(64, { error: SETTINGS_MESSAGES.timeZone })
+      .refine(isTimeZone, { error: SETTINGS_MESSAGES.timeZone }),
+    workingDays: z
+      .array(z.number().int(), { error: SETTINGS_MESSAGES.workingDays })
+      .transform((days) => normalizeWorkingDays(days))
+      .refine((days) => days.length > 0, { error: SETTINGS_MESSAGES.workingDays }),
+    workStartsAt: z.string().regex(TIME_RE, { error: SETTINGS_MESSAGES.time }),
+    workEndsAt: z.string().regex(TIME_RE, { error: SETTINGS_MESSAGES.time }),
+  })
+  .refine((value) => startsBeforeEnds(value.workStartsAt, value.workEndsAt), {
+    path: ["workEndsAt"],
+    error: SETTINGS_MESSAGES.endsAfterStarts,
+  })
+
+export type WorkspaceInput = z.input<typeof workspaceSchema>
+export type WorkspaceSettings = z.output<typeof workspaceSchema>
+
+export { WEEKDAYS, type Weekday }
+
+// --- Handle ----------------------------------------------------------------------
+
+export const HANDLE_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export const handleSchema = z.object({
+  handle: z
+    .string({ error: SETTINGS_MESSAGES.handle })
+    .trim()
+    .toLowerCase()
+    .min(3, { error: SETTINGS_MESSAGES.handle })
+    .max(40, { error: SETTINGS_MESSAGES.handle })
+    .regex(HANDLE_RE, { error: SETTINGS_MESSAGES.handle }),
+})
+
+export type HandleInput = z.infer<typeof handleSchema>
+
+// --- Business and tax ------------------------------------------------------------
+
+const stateCodeSchema = z
+  .string()
+  .refine((code) => stateByCode(code)?.selectable === true, { error: SETTINGS_MESSAGES.state })
+
+export const businessSchema = z
+  .object({
+    legalName: optionalText(LEGAL_NAME_MAX, SETTINGS_MESSAGES.legalName),
+    addressLine1: optionalText(ADDRESS_LINE_MAX, SETTINGS_MESSAGES.addressLine),
+    addressLine2: optionalText(ADDRESS_LINE_MAX, SETTINGS_MESSAGES.addressLine),
+    city: optionalText(CITY_MAX, SETTINGS_MESSAGES.city),
+    stateCode: optionalCode(stateCodeSchema),
+    pinCode: optionalCode(pinSchema),
+    gstRegistered: z.boolean(),
+    gstin: optionalCode(gstinSchema),
+    pan: optionalCode(panSchema),
+    defaultSacCode: optionalCode(z.string().regex(/^99\d{4}$/, { error: SETTINGS_MESSAGES.sac })),
+    defaultGstRateBp: z
+      .number({ error: SETTINGS_MESSAGES.gstRate })
+      .refine((bp) => (GST_RATES_BP as readonly number[]).includes(bp), { error: SETTINGS_MESSAGES.gstRate }),
+  })
+  // Not registered: any GSTIN typed earlier is dropped, as the database requires.
+  .transform((value) => (value.gstRegistered ? value : { ...value, gstin: null }))
+  .superRefine((value, ctx) => {
+    if (!value.gstRegistered) return
+    if (!value.gstin) {
+      ctx.addIssue({ code: "custom", path: ["gstin"], message: SETTINGS_MESSAGES.gstinRequired })
+      return
+    }
+    if (!value.stateCode) {
+      ctx.addIssue({ code: "custom", path: ["stateCode"], message: SETTINGS_MESSAGES.state })
+    } else if (gstinStateCode(value.gstin) !== value.stateCode) {
+      ctx.addIssue({ code: "custom", path: ["gstin"], message: gstinStateMessage(value.gstin) })
+    }
+    if (value.pan && !gstinMatchesPan(value.gstin, value.pan)) {
+      ctx.addIssue({ code: "custom", path: ["pan"], message: SETTINGS_MESSAGES.panMismatch })
+    }
+  })
+
+export type BusinessInput = z.input<typeof businessSchema>
+export type BusinessSettings = z.output<typeof businessSchema>
+
+// --- Branding --------------------------------------------------------------------
+
+export const brandColorSchema = z.object({
+  brandColor: z.enum(BRAND_COLORS, { error: SETTINGS_MESSAGES.brandColor }).nullable(),
+})
+
+export type BrandColorInput = z.infer<typeof brandColorSchema>
+
+export const logoUploadSchema = z.object({
+  contentType: z.enum(Object.keys(LOGO_TYPES) as [LogoType, ...LogoType[]], { error: SETTINGS_MESSAGES.logoType }),
+  size: z
+    .number()
+    .int()
+    .min(1, { error: SETTINGS_MESSAGES.logoSize })
+    .max(LOGO_MAX_BYTES, { error: SETTINGS_MESSAGES.logoSize }),
+})
+
+export type LogoUploadInput = z.infer<typeof logoUploadSchema>
+
+export const saveLogoSchema = z.object({
+  path: z.string().min(1).max(200),
+})
+
+export type SaveLogoInput = z.infer<typeof saveLogoSchema>

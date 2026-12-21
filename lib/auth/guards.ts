@@ -1,10 +1,13 @@
 import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 
 import type { Database } from "@/lib/database.types"
 import { createClient } from "@/lib/server"
+
+import { movedHandlePath, PATH_HEADER } from "./handle-path"
 
 // Server-side guards for studio and portal pages and actions (mvp-plan §2.6).
 // They use the user-scoped client, so the database policies decide what is
@@ -111,8 +114,12 @@ export async function requireAccess(handle: string): Promise<{ user: SessionUser
   const workspaceRoot = `/w/${encodeURIComponent(handle)}`
   const user = await requireUser(workspaceRoot)
   const lookup = await loadMembership(await createClient(), user.userId, handle)
-  // The workspace root sends each role to its own page (U09).
-  if (lookup.status === "moved") redirect(`/w/${encodeURIComponent(lookup.handle)}`)
+  // An old handle: the same page under the new one (U12-AC-02). The workspace
+  // root then sends each role to its own page (U09).
+  if (lookup.status === "moved") {
+    const path = (await headers()).get(PATH_HEADER)
+    redirect(movedHandlePath(path, handle, lookup.handle))
+  }
   if (lookup.status === "none") notFound()
   return { user, workspace: lookup.workspace, membership: lookup.membership }
 }

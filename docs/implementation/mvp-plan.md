@@ -539,7 +539,7 @@ The exact columns are written in each unit's migration. This section sets the co
 |---|---|
 | Names | Tables `snake_case`, plural (`invoice_lines`). Columns `snake_case`. Foreign keys `<entity>_id` |
 | IDs | `id uuid primary key default gen_random_uuid()` |
-| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces), `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) `private.reserved_handles` (global seed list in schema `private`, unreachable through the API; U06) and the plan catalogue `private.features`, `plans`, `plan_versions`, `plan_features` (global, read only through the entitlement functions; U10) |
+| Tenant column | Every tenant table has `workspace_id uuid not null references workspaces(id) on delete cascade`. Recorded exceptions: `profiles` (a person spans workspaces), `rate_limits` (limits run before a workspace exists; secret key only, hashed keys) `private.reserved_handles` (global seed list in schema `private`, unreachable through the API; U06) and the plan catalogue `private.features`, `plans`, `plan_versions`, `plan_features` (global, read only through the entitlement functions; U10) and `india_states` (GST state codes, global seed data, read-only for signed-in users; U12) |
 | Same-tenant references | Parents get `unique (id, workspace_id)`; children reference `(parent_id, workspace_id)`. A row can never point at another workspace's row |
 | Client column | Records a client can see carry `client_id` directly (projects, quotations, contracts, scopes, invoices, credit notes, files, threads), set once and checked against the parent. This keeps client policies simple and fast |
 | Timestamps | `created_at timestamptz not null default now()`, `updated_at` maintained by a shared trigger, `created_by uuid` |
@@ -574,7 +574,7 @@ Tenant isolation is a **security invariant**: signed in as one workspace, no que
 
 | Pattern | Read | Write |
 |---|---|---|
-| **Manager-only** (leads, quotations, catalog, payments, settings) | `is_manager` | `is_manager` |
+| **Manager-only** (leads, quotations, catalog, payments, settings) | `is_manager` (`workspace_settings`: `is_staff`, since working hours feed task time; U12a) | `is_manager` |
 | **Staff by project** (projects, milestones, tasks, time, project files) | `is_manager` or `on_project` | Per unit: managers, plus members for their own tasks and time |
 | **Client-visible document** (scopes, contracts, invoices, credit notes) | `is_manager`, or (`my_client_id = client_id` and status isn't `draft` and the portal setting allows it) | `is_manager`; client actions (sign, approve) only through trusted functions |
 | **Client-visible work** (projects, milestones, tasks marked client-visible, client files, threads) | As above, plus the row's `client_visible` flag | Clients write only through trusted functions or narrow insert policies (messages, uploads) |
@@ -1510,7 +1510,9 @@ Each unit has the same parts: **Goal · Scope · Data · Rules · Permissions ·
 
 **Analytics.** `settings_updated` (section), `workspace_converted`, `workspace_deleted`.
 
-**Prompts.** a) workspace, business and tax · b) payments, documents, portal defaults · c) account and danger zone.
+**Prompts.** a) workspace, business and tax: data, rules, use cases · b) their screens (Settings layout, Workspace and Business pages) · c) payments, documents, portal defaults · d) account and danger zone. (Four, not three: the first came to about 30 files; founder, 2026-12-20.)
+
+*As built (U12a, `docs/specs/U12a-workspace-business-data.md`): migration `u12_workspace_settings`. `india_states` is global seed data in `public` (read-only for signed-in users; fifth recorded exception to the tenant column), kept equal to `modules/settings/domain/states.ts` by a database test. `workspace_settings` is keyed by `workspace_id`, made by a trigger on `workspaces`; staff read it (working hours feed task time), Owner and Admin update it through column grants and RLS; checks repeat ST-02 (GSTIN valid, its state code the chosen state, registered ⇔ GSTIN, PAN matches GSTIN). The display name is `workspaces.name`; documents print `legal_name`. Workspace rows change only through `update_workspace`, `change_workspace_handle` (old handle to history, audited, 5 changes a day) and `convert_to_business` (Owner only, audited; a Freelancer trial moves to the Business trial plan with the same end date, Free stays Free, found by `trial_for_kind`; founder 2026-12-20). Brand colour is a preset key (gated by `branding.portal` in the use case and a trigger); logos live in the public `branding` bucket (PNG, JPEG, WebP, 2 MB) under `<workspace_id>/branding/`, written with a signed upload URL. Default GST rates offered: 0, 5, 18, 40% (CA to confirm, A-13). Old handle links keep their path: `proxy.ts` forwards the path and `requireAccess` swaps the handle (`lib/auth/handle-path.ts`). ST-05's review default is set from `workspaces.kind` by U17, not stored here.*
 
 ---
 
