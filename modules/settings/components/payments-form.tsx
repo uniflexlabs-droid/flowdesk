@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 import { PAYMENT_MESSAGES, paymentDetailsSchema, type PaymentDetailsInput, type PaymentDetailsSettings } from "../schemas"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SettingSwitch } from "./setting-switch"
 import { SAVE_FAILED_MESSAGE, applyServerErrors, type PaymentsActions } from "./settings-types"
 

@@ -25,7 +25,7 @@ import type { WorkspaceKind } from "@/modules/identity"
 import { timeZoneLabel, timeZoneOptions } from "../domain/time-zones"
 import { formatWorkingHours, normalizeWorkingDays, weekdayShortName } from "../domain/working-hours"
 import { WEEKDAYS, workspaceSchema, type Weekday, type WorkspaceInput, type WorkspaceSettings } from "../schemas"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SAVE_FAILED_MESSAGE, applyServerErrors, type WorkspaceActions } from "./settings-types"
 
 // Settings › Workspace, the "Workspace" section (mvp-plan U12): name, time

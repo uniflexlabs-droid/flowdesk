@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+import { currentPassword, email as emailSchema, newPassword } from "@/lib/auth/schemas"
+
+import { AVATAR_MAX_BYTES, AVATAR_TYPES, type AvatarType } from "./domain/account"
 import {
   FULL_NAME_MAX,
   TEAM_SIZE_BANDS,
@@ -143,3 +146,45 @@ export const acceptInviteSchema = inviteTokenSchema.extend({
 })
 export type AcceptInviteInput = z.input<typeof acceptInviteSchema>
 export type AcceptInvite = z.output<typeof acceptInviteSchema>
+
+// Settings › Account (U12e). The forms and the server actions share these.
+
+export const ACCOUNT_MESSAGES = {
+  avatarType: "Use a PNG, JPEG or WebP image",
+  avatarSize: "Use an image of 1 MB or smaller",
+  sameEmail: "That's already your email",
+  newPasswordSame: "Choose a password different from your current one",
+} as const
+
+export const profileSchema = z.object({ fullName: setupFullName })
+export type ProfileInput = z.input<typeof profileSchema>
+export type Profile = z.output<typeof profileSchema>
+
+export const avatarUploadSchema = z.object({
+  contentType: z.enum(Object.keys(AVATAR_TYPES) as [AvatarType, ...AvatarType[]], {
+    error: ACCOUNT_MESSAGES.avatarType,
+  }),
+  size: z
+    .number()
+    .int()
+    .min(1, { error: ACCOUNT_MESSAGES.avatarSize })
+    .max(AVATAR_MAX_BYTES, { error: ACCOUNT_MESSAGES.avatarSize }),
+})
+export type AvatarUploadInput = z.infer<typeof avatarUploadSchema>
+
+export const saveAvatarSchema = z.object({ path: z.string().min(1).max(200) })
+export type SaveAvatarInput = z.infer<typeof saveAvatarSchema>
+
+export const changeEmailSchema = z.object({ email: emailSchema })
+export type ChangeEmailInput = z.input<typeof changeEmailSchema>
+export type ChangeEmail = z.output<typeof changeEmailSchema>
+
+/** A change needs the current password; without it, the reset link sets one (U12e). */
+export const changePasswordSchema = z
+  .object({ currentPassword, newPassword })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    error: ACCOUNT_MESSAGES.newPasswordSame,
+    path: ["newPassword"],
+  })
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>
+export type ChangePassword = z.output<typeof changePasswordSchema>

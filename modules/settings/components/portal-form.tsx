@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 import { portalDefaultsSchema, type PortalDefaults } from "../schemas"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SettingSwitch } from "./setting-switch"
 import { SAVE_FAILED_MESSAGE, type PortalActions } from "./settings-types"
 

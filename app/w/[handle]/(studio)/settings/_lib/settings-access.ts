@@ -17,7 +17,15 @@ const handleSchema = z.string().trim().toLowerCase().min(3).max(40)
 
 export type SettingsAccess = { ok: true; ctx: SettingsContext } | { ok: false; result: Result<never> }
 
-export async function settingsManager(handle: unknown, { ownerOnly = false } = {}): Promise<SettingsAccess> {
+/**
+ * Who may open a Settings action: the Owner and Admins (ST-01); with
+ * `ownerOnly`, the Owner; with `anyStaff`, every staff member (Account, U12e:
+ * your account is your own, wherever you open it).
+ */
+export async function settingsManager(
+  handle: unknown,
+  { ownerOnly = false, anyStaff = false } = {},
+): Promise<SettingsAccess> {
   const requestId = await getRequestId()
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
@@ -31,7 +39,11 @@ export async function settingsManager(handle: unknown, { ownerOnly = false } = {
   // Removed, moved or never a member: the same answer as a page that doesn't exist.
   if (lookup.status !== "member") return { ok: false, result: err("NOT_FOUND", requestId) }
   const { role } = lookup.membership
-  const allowed = ownerOnly ? role === "owner" : role === "owner" || role === "admin"
+  const allowed = ownerOnly
+    ? role === "owner"
+    : anyStaff
+      ? role !== "client"
+      : role === "owner" || role === "admin"
   if (!allowed) return { ok: false, result: err("FORBIDDEN", requestId) }
 
   return { ok: true, ctx: { supabase, userId, workspaceId: lookup.workspace.id, requestId } }

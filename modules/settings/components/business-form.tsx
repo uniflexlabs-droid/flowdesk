@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch"
 import { GST_RATES_BP, SUGGESTED_SAC_CODE, gstRateLabel } from "../domain/business"
 import { selectableStates } from "../domain/states"
 import { businessSchema, type BusinessInput, type BusinessSettings } from "../schemas"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SAVE_FAILED_MESSAGE, applyServerErrors, type BusinessActions } from "./settings-types"
 
 // Settings › Business and tax (mvp-plan U12, ST-02): what quotations and

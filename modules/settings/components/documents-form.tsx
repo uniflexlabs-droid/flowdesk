@@ -26,7 +26,7 @@ import {
 } from "../domain/documents"
 import { documentDefaultsSchema, type DocumentDefaults, type DocumentDefaultsInput } from "../schemas"
 import { PaymentScheduleEditor } from "./payment-schedule-editor"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SettingSwitch } from "./setting-switch"
 import { SAVE_FAILED_MESSAGE, applyServerErrors, type DocumentsActions } from "./settings-types"
 

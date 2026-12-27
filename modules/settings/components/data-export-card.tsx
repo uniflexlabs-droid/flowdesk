@@ -1,4 +1,4 @@
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 
 // Settings › Data and privacy: export arrives in U44. Until then the card says
 // so, without a button.

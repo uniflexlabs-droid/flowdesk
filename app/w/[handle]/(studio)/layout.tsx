@@ -81,6 +81,7 @@ async function Sidebar({ params }: { params: Params }) {
           current: { handle: workspace.handle, name: workspace.name, role: membership.role },
           workspaces: menu.workspaces,
           fullName: menu.fullName,
+          avatarUrl: menu.avatarUrl,
           email: user.email,
           switchWorkspace: switchWorkspaceAction,
           signOut,

@@ -70,10 +70,3 @@ export async function listMyWorkspaceRows(supabase: Client, userId: string): Pro
     error: null,
   }
 }
-
-/** The caller's own name from their profile, or null. */
-export async function findFullName(supabase: Client, userId: string): Promise<DataResult<string | null>> {
-  const { data, error } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle()
-  if (error) return { data: null, error }
-  return { data: data?.full_name ?? null, error: null }
-}

@@ -12,7 +12,7 @@ import { BrandColorPicker } from "@/modules/settings/components/brand-color-pick
 import { ConvertToBusiness } from "@/modules/settings/components/convert-to-business"
 import { WorkspaceLink } from "@/modules/settings/components/handle-dialog"
 import { LogoUpload } from "@/modules/settings/components/logo-upload"
-import { SectionCard } from "@/modules/settings/components/section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import type { WorkspaceActions } from "@/modules/settings/components/settings-types"
 import { WorkspaceForm } from "@/modules/settings/components/workspace-form"
 import { loadSettings } from "@/modules/settings/server"

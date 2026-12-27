@@ -61,6 +61,7 @@ test("the Owner opens Settings from the sidebar and saves the workspace section"
   await expect(page.getByRole("heading", { level: 1, name: "Workspace" })).toBeVisible()
   const sections = page.getByRole("navigation", { name: "Settings sections" })
   await expect(sections.getByRole("link")).toHaveText([
+    "Account",
     "Workspace",
     "Business and tax",
     "Payments",
@@ -269,8 +270,9 @@ test("a Member gets the 404 on every workspace settings page (U12-AC-03)", async
   await expect((await navigationPanel(page)).getByRole("link", { name: "Settings" })).toHaveCount(0)
   await page.keyboard.press("Escape")
 
-  for (const section of ["", "workspace", "business", "payments", "documents", "portal", "plan", "data"]) {
+  for (const section of ["workspace", "business", "payments", "documents", "portal", "plan", "data"]) {
     await page.goto(settingsPath(owner.handle, section))
-    await expect(page.getByRole("heading", { name: NOT_FOUND }), section || "index").toBeVisible()
+    await expect(page.getByRole("heading", { name: NOT_FOUND }), section).toBeVisible()
   }
+  // U12e: /settings itself is their Account now (tests/e2e/settings/account.spec.ts).
 })

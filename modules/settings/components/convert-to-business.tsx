@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/flowdesk/confirm-dialog"
 import { Button } from "@/components/ui/button"
 
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SAVE_FAILED_MESSAGE, type WorkspaceActions } from "./settings-types"
 
 // Freelancer → Business (ST-05, PG-01 §5 Step 3): one way, Owner only, with

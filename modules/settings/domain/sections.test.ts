@@ -9,29 +9,29 @@ const slugs = (input: Parameters<typeof visibleSettingsSections>[0]) =>
 describe("visibleSettingsSections", () => {
   it("gives the Owner of a Business workspace every section", () => {
     expect(slugs({ role: "owner", kind: "business" })).toEqual([
-      "workspace", "business", "payments", "documents", "portal", "team", "plan", "data",
+      "account", "workspace", "business", "payments", "documents", "portal", "team", "plan", "data",
     ])
   })
 
   it("gives Admins every section but Data and privacy (U12d: deleting is the Owner's)", () => {
-    expect(slugs({ role: "admin", kind: "business" })).toEqual(["workspace", "business", "payments", "documents", "portal", "team", "plan"])
+    expect(slugs({ role: "admin", kind: "business" })).toEqual(["account", "workspace", "business", "payments", "documents", "portal", "team", "plan"])
   })
 
   it("leaves Team out of a Freelancer workspace", () => {
-    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["workspace", "business", "payments", "documents", "portal", "plan", "data"])
+    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["account", "workspace", "business", "payments", "documents", "portal", "plan", "data"])
   })
 
-  it("gives a Member only the team list (U12-AC-03)", () => {
-    expect(slugs({ role: "member", kind: "business" })).toEqual(["team"])
+  it("gives a Member their Account and the team list, no workspace settings (U12-AC-03)", () => {
+    expect(slugs({ role: "member", kind: "business" })).toEqual(["account", "team"])
     expect(slugs({ role: "client", kind: "business" })).toEqual([])
   })
 })
 
 describe("settingsLandingSlug", () => {
-  it("sends managers to Workspace and nobody else anywhere", () => {
+  it("sends managers to Workspace, Members to Account (U12e) and clients nowhere", () => {
     expect(settingsLandingSlug("owner")).toBe("workspace")
     expect(settingsLandingSlug("admin")).toBe("workspace")
-    expect(settingsLandingSlug("member")).toBeNull()
+    expect(settingsLandingSlug("member")).toBe("account")
     expect(settingsLandingSlug("client")).toBeNull()
   })
 })

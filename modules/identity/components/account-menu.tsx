@@ -14,7 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import type { Result } from "@/lib/result"
+
+import { initials } from "../domain/account"
 
 import type { WorkspaceRole } from "../domain/landing"
 import { roleLabel } from "../domain/navigation"
@@ -32,12 +35,14 @@ export type AccountMenuProps = {
   current: MenuWorkspace
   workspaces: readonly MenuWorkspace[]
   fullName: string | null
+  /** The profile photo's public URL (U12e), or null for initials. */
+  avatarUrl?: string | null
   email: string | null
   switchWorkspace: (input: { handle: string }) => Promise<Result<never>>
   signOut: () => Promise<void>
   /** Settings › Team with the invite sheet open; absent when this person can't invite here. */
   inviteHref?: string | null
-  /** Settings; absent when this person has no Settings page yet (Members until U12d). */
+  /** Settings; absent when this person has no Settings page (clients). */
   settingsHref?: string | null
   /** Closes the mobile navigation sheet when a menu link navigates. */
   onNavigate?: () => void
@@ -52,6 +57,7 @@ export function AccountMenu({
   current,
   workspaces,
   fullName,
+  avatarUrl,
   email,
   switchWorkspace,
   signOut,
@@ -86,9 +92,15 @@ export function AccountMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-(--anchor-width) min-w-64">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="grid gap-0.5 tracking-normal normal-case">
-            {fullName ? <span className="truncate text-sm leading-5 font-semibold text-ink">{fullName}</span> : null}
-            {email ? <span className="truncate text-xs leading-4 text-muted-foreground">{email}</span> : null}
+          <DropdownMenuLabel className="flex items-center gap-2.5 tracking-normal normal-case">
+            <Avatar aria-hidden="true" data-testid="account-avatar">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
+              <AvatarFallback>{initials(fullName, email)}</AvatarFallback>
+            </Avatar>
+            <span className="grid min-w-0 gap-0.5">
+              {fullName ? <span className="truncate text-sm leading-5 font-semibold text-ink">{fullName}</span> : null}
+              {email ? <span className="truncate text-xs leading-4 text-muted-foreground">{email}</span> : null}
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

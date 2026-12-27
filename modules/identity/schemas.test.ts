@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  ACCOUNT_MESSAGES,
+  avatarUploadSchema,
+  changeEmailSchema,
+  changePasswordSchema,
+  profileSchema,
   SETUP_MESSAGES,
   TEAM_MESSAGES,
   acceptInviteSchema,
@@ -139,5 +144,43 @@ describe("team action schemas", () => {
     expect(acceptInviteSchema.parse({ token, fullName: "  Asha Rao " })).toEqual({ token, fullName: "Asha Rao" })
     expect(acceptInviteSchema.safeParse({ token, fullName: "" }).success).toBe(false)
     expect(acceptInviteSchema.safeParse({ token, fullName: "a".repeat(81) }).success).toBe(false)
+  })
+})
+
+describe("account schemas (U12e)", () => {
+  it("profile takes a trimmed name of 1 to 80 characters", () => {
+    expect(profileSchema.parse({ fullName: "  Asha Rao " })).toEqual({ fullName: "Asha Rao" })
+    expect(profileSchema.safeParse({ fullName: "  " }).success).toBe(false)
+    expect(profileSchema.safeParse({ fullName: "a".repeat(81) }).success).toBe(false)
+  })
+
+  it("a new email is trimmed, lowercased and valid", () => {
+    expect(changeEmailSchema.parse({ email: " Asha@Studio.IN " })).toEqual({ email: "asha@studio.in" })
+    expect(changeEmailSchema.safeParse({ email: "asha" }).success).toBe(false)
+  })
+
+  it("a change needs the current password, and the new one follows the sign-up rules", () => {
+    const current = "old-pass1"
+    expect(changePasswordSchema.safeParse({ newPassword: "longenough1" }).success).toBe(false)
+    expect(changePasswordSchema.safeParse({ currentPassword: current, newPassword: "short1" }).success).toBe(false)
+    expect(changePasswordSchema.safeParse({ currentPassword: current, newPassword: "longenough" }).success).toBe(false)
+    expect(changePasswordSchema.parse({ currentPassword: current, newPassword: "longenough1" })).toEqual({
+      currentPassword: current,
+      newPassword: "longenough1",
+    })
+  })
+
+  it("a change can't reuse the current password", () => {
+    const same = changePasswordSchema.safeParse({ currentPassword: "longenough1", newPassword: "longenough1" })
+    expect(same.success).toBe(false)
+    expect(same.error?.issues[0]?.message).toBe(ACCOUNT_MESSAGES.newPasswordSame)
+    expect(changePasswordSchema.safeParse({ currentPassword: "old-pass1", newPassword: "longenough1" }).success).toBe(true)
+  })
+
+  it("a photo is PNG, JPEG or WebP up to 1 MB", () => {
+    expect(avatarUploadSchema.safeParse({ contentType: "image/png", size: 1024 }).success).toBe(true)
+    expect(avatarUploadSchema.safeParse({ contentType: "image/svg+xml", size: 1024 }).success).toBe(false)
+    expect(avatarUploadSchema.safeParse({ contentType: "image/jpeg", size: 1024 * 1024 + 1 }).success).toBe(false)
+    expect(avatarUploadSchema.safeParse({ contentType: "image/webp", size: 0 }).success).toBe(false)
   })
 })
