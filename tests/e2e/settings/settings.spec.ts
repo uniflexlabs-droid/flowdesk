@@ -68,6 +68,7 @@ test("the Owner opens Settings from the sidebar and saves the workspace section"
     "Client portal",
     "Team",
     "Plan",
+    "Data and privacy",
   ])
   await expect(sections.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page")
   await expect(page).toHaveTitle(/Workspace settings/)
@@ -268,7 +269,7 @@ test("a Member gets the 404 on every workspace settings page (U12-AC-03)", async
   await expect((await navigationPanel(page)).getByRole("link", { name: "Settings" })).toHaveCount(0)
   await page.keyboard.press("Escape")
 
-  for (const section of ["", "workspace", "business", "payments", "documents", "portal", "plan"]) {
+  for (const section of ["", "workspace", "business", "payments", "documents", "portal", "plan", "data"]) {
     await page.goto(settingsPath(owner.handle, section))
     await expect(page.getByRole("heading", { name: NOT_FOUND }), section || "index").toBeVisible()
   }

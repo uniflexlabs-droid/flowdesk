@@ -22,7 +22,7 @@ Built one unit at a time from `docs/implementation/mvp-plan.md`. Progress is in 
 pnpm (`pnpm@12`, Node `>=26`).
 
 - `pnpm dev` (Next.js + Inngest dev server; `pnpm dev:next` for Next alone) · `pnpm build` · `pnpm lint` (includes the §2.4 boundary rules and the plan-name check) · `pnpm typecheck` · `pnpm test` (unit and component)
-- `pnpm test:int`: integration tests for use cases and jobs (`modules/*/application/*.int.test.ts`, `lib/**/*.int.test.ts`) against DEV · `pnpm test:e2e`: Playwright + axe in `tests/e2e/`, builds and starts the app
+- `pnpm test:int`: integration tests for use cases and jobs (`modules/*/application/*.int.test.ts`, `modules/*/jobs/*.int.test.ts`, `lib/**/*.int.test.ts`) against DEV · `pnpm test:e2e`: Playwright + axe in `tests/e2e/`, builds and starts the app
 - `pnpm db:test`: database and cross-tenant tests in `tests/rls/`, against the hosted **DEV** project (no local Supabase, no Docker; mvp-plan A-16)
 - `pnpm db:types`: regenerate `lib/database.types.ts` from the linked project
 - `pnpm admin:set-plan <handle> <plan-key>`: beta plans by hand (EN-04); secret key, confirms unless `FLOWDESK_ENV=dev`
