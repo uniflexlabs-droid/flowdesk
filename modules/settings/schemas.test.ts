@@ -9,6 +9,7 @@ import {
   SETTINGS_MESSAGES,
   brandColorSchema,
   businessSchema,
+  deleteWorkspaceSchema,
   documentDefaultsSchema,
   hasBankAccount,
   paymentDetailsSchema,
@@ -300,5 +301,14 @@ describe("portalDefaultsSchema", () => {
       portalDefaultsSchema.parse({ showInvoices: false, showProgress: true, allowMessages: false, workspaceId: "x" }),
     ).toEqual({ showInvoices: false, showProgress: true, allowMessages: false })
     expect(portalDefaultsSchema.safeParse({ showInvoices: "yes" }).success).toBe(false)
+  })
+})
+
+describe("deleteWorkspaceSchema (U12d)", () => {
+  it("trims the typed name and asks for one", () => {
+    expect(deleteWorkspaceSchema.parse({ confirmName: "  Pixel Works " })).toEqual({ confirmName: "Pixel Works" })
+    const empty = deleteWorkspaceSchema.safeParse({ confirmName: "   " })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0]?.message).toBe("Type the workspace name to confirm.")
   })
 })

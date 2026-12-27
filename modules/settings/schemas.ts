@@ -366,3 +366,16 @@ export const portalDefaultsSchema = z.object({
 })
 
 export type PortalDefaults = z.infer<typeof portalDefaultsSchema>
+
+// --- Delete workspace (U12d) -----------------------------------------------------
+
+/** Type-to-confirm. The database compares it with the name, trimmed, and decides. */
+export const deleteWorkspaceSchema = z.object({
+  confirmName: z
+    .string()
+    .trim()
+    .min(1, { error: "Type the workspace name to confirm." })
+    .max(200, { error: "Type the workspace name exactly as shown." }),
+})
+
+export type DeleteWorkspaceInput = z.infer<typeof deleteWorkspaceSchema>

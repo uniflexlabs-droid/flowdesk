@@ -58,6 +58,15 @@ export function convertToBusinessRpc(supabase: Client, workspaceId: string, requ
   return supabase.rpc("convert_to_business", { p_workspace_id: workspaceId, p_request_id: requestId })
 }
 
+/** Owner only, type-to-confirm (u12_delete_workspace): ends every membership at once. */
+export function deleteWorkspaceRpc(supabase: Client, workspaceId: string, confirmName: string, requestId: string) {
+  return supabase.rpc("delete_workspace", {
+    p_workspace_id: workspaceId,
+    p_confirm_name: confirmName,
+    p_request_id: requestId,
+  })
+}
+
 // --- Logo files in the public `branding` bucket -----------------------------------
 
 export function brandingBucket(supabase: Client) {

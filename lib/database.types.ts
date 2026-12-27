@@ -630,6 +630,7 @@ export type Database = {
           created_by: string
           currency: string
           deleted_at: string | null
+          deleted_by: string | null
           handle: string
           id: string
           kind: Database["public"]["Enums"]["workspace_kind"]
@@ -645,6 +646,7 @@ export type Database = {
           created_by: string
           currency?: string
           deleted_at?: string | null
+          deleted_by?: string | null
           handle: string
           id?: string
           kind: Database["public"]["Enums"]["workspace_kind"]
@@ -659,6 +661,7 @@ export type Database = {
           created_by?: string
           currency?: string
           deleted_at?: string | null
+          deleted_by?: string | null
           handle?: string
           id?: string
           kind?: Database["public"]["Enums"]["workspace_kind"]
@@ -708,6 +711,14 @@ export type Database = {
         }
         Returns: string
       }
+      delete_workspace: {
+        Args: {
+          p_confirm_name: string
+          p_request_id?: string
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
       invite_member: {
         Args: {
           p_email: string
@@ -747,6 +758,12 @@ export type Database = {
           state: string
           workspace_handle: string
           workspace_name: string
+        }[]
+      }
+      purge_deleted_workspaces: {
+        Args: { p_now?: string }
+        Returns: {
+          workspace_id: string
         }[]
       }
       rate_limit_hit: {

@@ -6,7 +6,7 @@ import type { Database } from "@/lib/database.types"
 import { err, toInternal, type Result } from "@/lib/result"
 
 // Turns the settings functions' and checks' errors (u12_workspace_settings,
-// u12_payments_documents)
+// u12_payments_documents, u12_delete_workspace)
 // into Result codes, so every use case answers the same way.
 
 export type SettingsContext = {
@@ -29,7 +29,10 @@ const SAFE_MESSAGES = new Set([
   "This workspace is already a Business workspace",
   "Your plan doesn't include portal branding",
   "Your plan doesn't include automatic payment reminders",
+  "Only the Owner can delete the workspace",
 ])
+
+export const DELETE_NAME_MISMATCH_MESSAGE = "Type the workspace name exactly as shown."
 
 export const BRANDING_NOT_IN_PLAN_MESSAGE = "Your plan doesn't include portal branding."
 export const REMINDERS_NOT_IN_PLAN_MESSAGE = "Your plan doesn't include automatic payment reminders."

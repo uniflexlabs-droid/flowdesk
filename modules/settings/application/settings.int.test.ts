@@ -391,3 +391,32 @@ describe("updateDocumentDefaults and updatePortalDefaults", () => {
     expect(!forbidden.ok && forbidden.error.code).toBe("FORBIDDEN")
   })
 })
+
+describe("deleteWorkspace (U12d, U12-AC-05)", () => {
+  it("is FORBIDDEN for an Admin and maps a wrong name to the field", async () => {
+    const asAdmin = await settings.deleteWorkspace(ctx(admin), { confirmName: "anything" })
+    expect(!asAdmin.ok && asAdmin.error).toMatchObject({ code: "FORBIDDEN", message: "Only the Owner can delete the workspace" })
+
+    const wrong = await settings.deleteWorkspace(ctx(owner), { confirmName: "Not the name" })
+    expect(!wrong.ok && wrong.error).toMatchObject({
+      code: "VALIDATION",
+      fieldErrors: { confirmName: ["Type the workspace name exactly as shown."] },
+    })
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  it("deletes for the Owner, tracks it, and the Owner lands on onboarding with nothing left to open", async () => {
+    const { resolvePostAuthPath } = await import("@/modules/identity/server")
+    const leaving = await createTestUser("set-delete")
+    const ws = await createTestWorkspace(leaving, "freelancer")
+    const name = (await adminClient().from("workspaces").select("name").eq("id", ws).single()).data!.name
+
+    const result = await settings.deleteWorkspace(ctx(leaving, ws), { confirmName: name })
+    expect(result).toEqual({ ok: true, data: undefined })
+    expect(track).toHaveBeenCalledWith("workspace_deleted", expect.objectContaining({ workspaceId: ws, kind: "freelancer" }))
+
+    expect(await resolvePostAuthPath(leaving.client, null, { requestId: "req-u12-int" })).toBe("/onboarding")
+    const handle = (await adminClient().from("workspaces").select("handle").eq("id", ws).single()).data!.handle
+    expect(await loadMembership(leaving.client, leaving.userId, handle)).toMatchObject({ status: "none" })
+  }, 60_000)
+})

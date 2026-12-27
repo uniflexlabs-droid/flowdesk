@@ -7,14 +7,18 @@ const slugs = (input: Parameters<typeof visibleSettingsSections>[0]) =>
   visibleSettingsSections(input).map((section) => section.slug)
 
 describe("visibleSettingsSections", () => {
-  it("gives the Owner and Admins of a Business workspace every section", () => {
-    for (const role of ["owner", "admin"] as const) {
-      expect(slugs({ role, kind: "business" })).toEqual(["workspace", "business", "payments", "documents", "portal", "team", "plan"])
-    }
+  it("gives the Owner of a Business workspace every section", () => {
+    expect(slugs({ role: "owner", kind: "business" })).toEqual([
+      "workspace", "business", "payments", "documents", "portal", "team", "plan", "data",
+    ])
+  })
+
+  it("gives Admins every section but Data and privacy (U12d: deleting is the Owner's)", () => {
+    expect(slugs({ role: "admin", kind: "business" })).toEqual(["workspace", "business", "payments", "documents", "portal", "team", "plan"])
   })
 
   it("leaves Team out of a Freelancer workspace", () => {
-    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["workspace", "business", "payments", "documents", "portal", "plan"])
+    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["workspace", "business", "payments", "documents", "portal", "plan", "data"])
   })
 
   it("gives a Member only the team list (U12-AC-03)", () => {

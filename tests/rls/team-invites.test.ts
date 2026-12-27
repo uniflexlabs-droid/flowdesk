@@ -21,7 +21,7 @@ import { actors, expectWriteDenied, type Actors } from "./helpers"
 // resend_invitation, cancel_invitation, update_member, remove_member,
 // transfer_ownership, team_members, peek_invitation. TM-01, TM-02, TM-03,
 // SI-BR-03, -04, -08, SI-AC-10, SI-AC-12, U11-AC-01, U11-AC-02, U11-AC-03
-// (transfer part; the delete half arrives with U12).
+// (both halves; the delete half since U12d).
 
 const DENIED = "42501"
 const NO_SEATS = "53400"
@@ -416,7 +416,7 @@ describe("remove_member (TM-01, TM-02, SI-AC-10)", () => {
   })
 })
 
-describe("transfer_ownership (TM-02, U11-AC-03 transfer part)", () => {
+describe("transfer_ownership (TM-02, U11-AC-03)", () => {
   it("moves ownership to an Admin; the old Owner becomes Admin and loses Owner-only powers", async () => {
     const owner = await createTestUser("xfer-owner")
     const admin = await createTestUser("xfer-admin")
@@ -435,7 +435,7 @@ describe("transfer_ownership (TM-02, U11-AC-03 transfer part)", () => {
     expect(await roleOf(ws, admin.userId)).toBe("owner")
     expect(await roleOf(ws, owner.userId)).toBe("admin")
 
-    // Owner-only actions follow the role (deleting the workspace joins in U12).
+    // Owner-only actions follow the role.
     const back = await owner.client.rpc("transfer_ownership", { p_workspace_id: ws, p_new_owner_id: owner.userId })
     expect(back.error?.code).toBe(DENIED)
     const promote = await admin.client.rpc("update_member", {
@@ -445,6 +445,13 @@ describe("transfer_ownership (TM-02, U11-AC-03 transfer part)", () => {
       p_job_title: "",
     })
     expect(promote.error).toBeNull()
+
+    // U11-AC-03 delete half (U12d): the old Owner can't delete, the new one can.
+    const name = `RLS ${runId} ${owner.label}`
+    const oldDelete = await owner.client.rpc("delete_workspace", { p_workspace_id: ws, p_confirm_name: name })
+    expect(oldDelete.error?.code).toBe(DENIED)
+    const newDelete = await admin.client.rpc("delete_workspace", { p_workspace_id: ws, p_confirm_name: name })
+    expect(newDelete.error).toBeNull()
   })
 
   it("refuses an Admin who already owns a workspace (SU-BR-08)", async () => {

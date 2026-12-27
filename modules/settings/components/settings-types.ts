@@ -53,3 +53,8 @@ export function applyServerErrors<T extends FieldValues>(
   })
   return known.length > 0 ? null : message
 }
+
+export type DataActions = {
+  /** Resolves with where to go next: another workspace, or onboarding. */
+  deleteWorkspace: (input: unknown) => Promise<Result<{ path: string }>>
+}

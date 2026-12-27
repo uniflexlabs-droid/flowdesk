@@ -60,7 +60,7 @@ export default defineConfig({
         test: {
           name: "int",
           environment: "node",
-          include: ["modules/*/application/**/*.int.test.ts", "lib/**/*.int.test.ts"],
+          include: ["modules/*/application/**/*.int.test.ts", "modules/*/jobs/**/*.int.test.ts", "lib/**/*.int.test.ts"],
           testTimeout: 30_000,
           hookTimeout: 60_000,
         },
