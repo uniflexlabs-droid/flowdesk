@@ -7,3 +7,6 @@ overrides:
   "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
   # GHSA-ghv9-86vm-4v8m: dev tooling only (execa via the shadcn CLI).
   "cross-spawn@>=7.0.0 <7.1.0": "^7.1.2"
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr (high): plain-text email rendering
+  # (@react-email/render > html-to-text > htmlparser2). No html-to-text release uses a patched domutils yet.
+  "domutils@>=1.3.0 <4.1.0": "^4.1.0"
