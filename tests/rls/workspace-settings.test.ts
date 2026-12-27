@@ -361,3 +361,101 @@ describe("convert_to_business (ST-05)", () => {
     expect((await a.owner.client.rpc("convert_to_business", { p_workspace_id: a.workspaceId })).error?.code).toBe(BAD_INPUT)
   })
 })
+
+// U12c (docs/specs/U12c-payments-documents-portal.md): document and portal
+// defaults on workspace_settings.
+describe("document and portal defaults (U12c)", () => {
+  const schedule = (...items: [string, number, string][]) =>
+    items.map(([label, percent_bp, trigger]) => ({ label, percent_bp, trigger }))
+
+  it("starts with the plan's defaults", async () => {
+    const owner = await createTestUser("documents-defaults")
+    const workspaceId = await createTestWorkspace(owner)
+    expect(await settingsRow(workspaceId)).toMatchObject({
+      invoice_prefix: "INV",
+      retainer_prefix: "RET",
+      credit_note_prefix: "CN",
+      receipt_prefix: "RCT",
+      quotation_prefix: "QT",
+      scope_prefix: "SOW",
+      contract_prefix: "CTR",
+      payment_terms_days: 15,
+      default_payment_schedule: schedule(["On signing", 5000, "on_signing"], ["Before final files", 5000, "manual"]),
+      default_terms: null,
+      invoice_footer: null,
+      payment_reminders_enabled: true,
+      portal_show_invoices: true,
+      portal_show_progress: true,
+      portal_allow_messages: true,
+    })
+  }, 60_000)
+
+  it("takes valid prefixes and refuses bad or shared ones", async () => {
+    expect((await update(a.owner.client, { invoice_prefix: "PW26", quotation_prefix: "EST" })).error).toBeNull()
+    for (const bad of ["", "inv", "INVOIC", "IN/V", "IN V"]) {
+      expect((await update(a.owner.client, { invoice_prefix: bad })).error?.code).toBe(CHECK)
+    }
+    expect((await update(a.owner.client, { credit_note_prefix: "PW26" })).error?.code).toBe(CHECK)
+    expect((await settingsRow(a.workspaceId)).invoice_prefix).toBe("PW26")
+  })
+
+  it("keeps payment terms within 0 to 180 days", async () => {
+    expect((await update(a.owner.client, { payment_terms_days: 0 })).error).toBeNull()
+    expect((await update(a.owner.client, { payment_terms_days: 180 })).error).toBeNull()
+    expect((await update(a.owner.client, { payment_terms_days: 181 })).error?.code).toBe(CHECK)
+    expect((await update(a.owner.client, { payment_terms_days: -1 })).error?.code).toBe(CHECK)
+  })
+
+  it("takes a schedule that adds up to 100% and refuses any other shape", async () => {
+    const good = schedule(["Advance", 4000, "on_signing"], ["Design", 3333, "manual"], ["Final", 2667, "manual"])
+    expect((await update(a.owner.client, { default_payment_schedule: good })).error).toBeNull()
+
+    const bad = [
+      [],
+      schedule(["Advance", 5000, "on_signing"]),
+      schedule(["Advance", 5000, "on_signing"], ["Final", 5001, "manual"]),
+      schedule(["Advance", 5000, "on_milestone"], ["Final", 5000, "manual"]),
+      schedule([" ", 5000, "on_signing"], ["Final", 5000, "manual"]),
+      [{ label: "All", percent_bp: 100.5, trigger: "manual" }],
+      [{ label: "All", percent_bp: "10000", trigger: "manual" }],
+      [{ label: "All", percent_bp: 10000, trigger: "manual", amount_paise: 1 }],
+      Array.from({ length: 7 }, (_, i) => ({ label: `P${i}`, percent_bp: i === 0 ? 4000 : 1000, trigger: "manual" })),
+      { label: "All", percent_bp: 10000, trigger: "manual" },
+    ]
+    for (const value of bad) {
+      expect((await update(a.owner.client, { default_payment_schedule: value })).error?.code).toBe(CHECK)
+    }
+    expect((await settingsRow(a.workspaceId)).default_payment_schedule).toEqual(good)
+  })
+
+  it("limits terms and footer, and blanks don't count", async () => {
+    expect((await update(a.owner.client, { default_terms: "Fifty percent up front.", invoice_footer: "Thank you." })).error).toBeNull()
+    expect((await update(a.owner.client, { default_terms: "x".repeat(5001) })).error?.code).toBe(CHECK)
+    expect((await update(a.owner.client, { invoice_footer: "x".repeat(301) })).error?.code).toBe(CHECK)
+    expect((await update(a.owner.client, { invoice_footer: "   " })).error?.code).toBe(CHECK)
+  })
+
+  it("turns reminders on only with invoices.reminders; off always works (rule 9)", async () => {
+    await addTestOverride(a.workspaceId, "invoices.reminders", { enabled: false })
+    expect((await update(a.owner.client, { payment_reminders_enabled: false })).error).toBeNull()
+    expect((await update(a.owner.client, { payment_reminders_enabled: true })).error?.code).toBe(NOT_IN_PLAN)
+    // Saving other fields with the value unchanged is fine.
+    expect((await update(a.owner.client, { payment_reminders_enabled: false, payment_terms_days: 30 })).error).toBeNull()
+
+    await addTestOverride(a.workspaceId, "invoices.reminders", { enabled: true })
+    expect((await update(a.owner.client, { payment_reminders_enabled: true })).error).toBeNull()
+    expect((await settingsRow(a.workspaceId)).payment_reminders_enabled).toBe(true)
+  })
+
+  it("lets Owner and Admin change portal defaults, never gated; a Member can't", async () => {
+    expect((await update(a.admin.client, { portal_show_invoices: false, portal_allow_messages: false })).error).toBeNull()
+    for (const name of ["member", "client", "outsider"] as const) {
+      await expectWriteDenied(clientOf(a, name), "workspace_settings", {
+        op: "update",
+        set: { portal_show_invoices: true, invoice_prefix: "HACK" },
+        match: { workspace_id: a.workspaceId },
+      })
+    }
+    expect(await settingsRow(a.workspaceId)).toMatchObject({ portal_show_invoices: false, portal_allow_messages: false })
+  })
+})

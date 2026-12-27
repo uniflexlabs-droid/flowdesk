@@ -4,9 +4,15 @@ import { GST_STATE_CODES, gstinCheckChar } from "@/lib/validators"
 
 import { INDIA_STATES } from "./domain/states"
 import {
+  DOCUMENT_MESSAGES,
+  PAYMENT_MESSAGES,
   SETTINGS_MESSAGES,
   brandColorSchema,
   businessSchema,
+  documentDefaultsSchema,
+  hasBankAccount,
+  paymentDetailsSchema,
+  portalDefaultsSchema,
   handleSchema,
   logoUploadSchema,
   workspaceSchema,
@@ -161,5 +167,138 @@ describe("brandColorSchema and logoUploadSchema", () => {
     expect(messagesAt(logoUploadSchema.safeParse({ contentType: "image/png", size: 2 * 1024 * 1024 + 1 }), "size")).toEqual([
       SETTINGS_MESSAGES.logoSize,
     ])
+  })
+})
+
+// --- U12c --------------------------------------------------------------------------
+
+describe("paymentDetailsSchema", () => {
+  const blank = {
+    upiId: "",
+    upiPayeeName: "",
+    bankAccountName: "",
+    bankAccountNumber: "",
+    bankAccountNumberConfirm: "",
+    bankIfsc: "",
+    bankName: "",
+    bankBranch: "",
+    showUpiOnInvoices: true,
+    showBankOnInvoices: true,
+  }
+  const bank = {
+    bankAccountName: "Pixel Works LLP",
+    bankAccountNumber: "5010 0123 4567 89",
+    bankAccountNumberConfirm: "50100123456789",
+    bankIfsc: "hdfc0001234",
+    bankName: "HDFC Bank",
+  }
+  const issues = (input: object) => {
+    const result = paymentDetailsSchema.safeParse({ ...blank, ...input })
+    return result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message]))
+  }
+
+  it("accepts nothing at all, and blanks become null", () => {
+    const parsed = paymentDetailsSchema.parse(blank)
+    expect(parsed).toMatchObject({ upiId: null, bankAccountNumber: null, bankIfsc: null })
+    expect(hasBankAccount(parsed)).toBe(false)
+  })
+
+  it("normalizes UPI ID, account number and IFSC, and parses its own output", () => {
+    const parsed = paymentDetailsSchema.parse({ ...blank, ...bank, upiId: " Studio@OKAxis ", upiPayeeName: "Pixel Works" })
+    expect(parsed).toMatchObject({ upiId: "studio@okaxis", bankAccountNumber: "50100123456789", bankIfsc: "HDFC0001234" })
+    expect(paymentDetailsSchema.parse(parsed)).toEqual(parsed)
+  })
+
+  it("pairs the UPI ID with a payee name", () => {
+    expect(issues({ upiId: "studio@okaxis" })).toEqual({ upiPayeeName: PAYMENT_MESSAGES.payeeRequired })
+    expect(issues({ upiPayeeName: "Pixel" })).toEqual({ upiId: PAYMENT_MESSAGES.upiRequired })
+    expect(issues({ upiId: "not a upi", upiPayeeName: "Pixel" })).toHaveProperty("upiId")
+  })
+
+  it("asks for the account number twice", () => {
+    expect(issues({ ...bank, bankAccountNumberConfirm: "50100123456788" })).toEqual({
+      bankAccountNumberConfirm: PAYMENT_MESSAGES.accountNumberConfirm,
+    })
+    expect(issues({ ...bank, bankAccountNumber: "12345", bankAccountNumberConfirm: "12345" })).toEqual({
+      bankAccountNumber: PAYMENT_MESSAGES.accountNumber,
+    })
+  })
+
+  it("keeps the saved number when left blank, but needs the rest of the account", () => {
+    expect(issues({ ...bank, bankAccountNumber: "", bankAccountNumberConfirm: "" })).toEqual({})
+    expect(issues({ bankName: "HDFC Bank" })).toEqual({
+      bankAccountName: PAYMENT_MESSAGES.accountNameRequired,
+      bankIfsc: PAYMENT_MESSAGES.ifscRequired,
+    })
+    expect(issues({ ...bank, bankIfsc: "HDFC1001234" })).toHaveProperty("bankIfsc")
+  })
+})
+
+describe("documentDefaultsSchema", () => {
+  const valid = {
+    prefixes: { invoice: "INV", retainer: "RET", creditNote: "CN", receipt: "RCT", quotation: "QT", scope: "SOW", contract: "CTR" },
+    paymentTermsDays: 15,
+    paymentSchedule: [
+      { label: "On signing", percentBp: 5000, trigger: "on_signing" },
+      { label: "Before final files", percentBp: 5000, trigger: "manual" },
+    ],
+    defaultTerms: "",
+    invoiceFooter: "",
+  }
+  const issues = (input: object) => {
+    const result = documentDefaultsSchema.safeParse({ ...valid, ...input })
+    return result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message]))
+  }
+
+  it("accepts the defaults, leaves reminders out when not sent, and parses its own output", () => {
+    const parsed = documentDefaultsSchema.parse(valid)
+    expect(parsed).toMatchObject({ defaultTerms: null, invoiceFooter: null })
+    expect(parsed).not.toHaveProperty("paymentRemindersEnabled")
+    expect(documentDefaultsSchema.parse(parsed)).toEqual(parsed)
+  })
+
+  it("upper-cases prefixes and refuses bad or shared ones", () => {
+    expect(documentDefaultsSchema.parse({ ...valid, prefixes: { ...valid.prefixes, invoice: "pw26" } }).prefixes.invoice).toBe("PW26")
+    expect(issues({ prefixes: { ...valid.prefixes, invoice: "INVOIC" } })).toEqual({ "prefixes.invoice": DOCUMENT_MESSAGES.prefix })
+    expect(issues({ prefixes: { ...valid.prefixes, invoice: "IN/V" } })).toEqual({ "prefixes.invoice": DOCUMENT_MESSAGES.prefix })
+    expect(issues({ prefixes: { ...valid.prefixes, creditNote: "INV" } })).toEqual({
+      "prefixes.creditNote": DOCUMENT_MESSAGES.prefixTaken,
+    })
+  })
+
+  it("takes payment terms from a text field, 0 to 180 whole days", () => {
+    expect(documentDefaultsSchema.parse({ ...valid, paymentTermsDays: "30" }).paymentTermsDays).toBe(30)
+    for (const bad of [-1, 181, 7.5, "abc"]) {
+      expect(issues({ paymentTermsDays: bad })).toEqual({ paymentTermsDays: DOCUMENT_MESSAGES.paymentTerms })
+    }
+  })
+
+  it("needs a schedule of 1 to 6 payments adding up to 100%", () => {
+    const item = (label: string, percentBp: number) => ({ label, percentBp, trigger: "manual" })
+    expect(issues({ paymentSchedule: [item("A", 6000), item("B", 3000)] })).toEqual({
+      paymentSchedule: DOCUMENT_MESSAGES.scheduleTotal,
+    })
+    expect(issues({ paymentSchedule: [] })).toHaveProperty("paymentSchedule")
+    expect(issues({ paymentSchedule: Array.from({ length: 7 }, (_, i) => item(`P${i}`, i === 0 ? 4000 : 1000)) })).toHaveProperty(
+      "paymentSchedule",
+    )
+    expect(issues({ paymentSchedule: [item("A", Number.NaN), item("B", 5000)] })).toHaveProperty("paymentSchedule.0.percentBp")
+    expect(issues({ paymentSchedule: [item(" ", 5000), item("B", 5000)] })).toEqual({
+      "paymentSchedule.0.label": DOCUMENT_MESSAGES.scheduleLabel,
+    })
+  })
+
+  it("limits terms and footer", () => {
+    expect(issues({ defaultTerms: "x".repeat(5001) })).toEqual({ defaultTerms: DOCUMENT_MESSAGES.terms })
+    expect(issues({ invoiceFooter: "x".repeat(301) })).toEqual({ invoiceFooter: DOCUMENT_MESSAGES.footer })
+  })
+})
+
+describe("portalDefaultsSchema", () => {
+  it("takes three switches and drops anything else", () => {
+    expect(
+      portalDefaultsSchema.parse({ showInvoices: false, showProgress: true, allowMessages: false, workspaceId: "x" }),
+    ).toEqual({ showInvoices: false, showProgress: true, allowMessages: false })
+    expect(portalDefaultsSchema.safeParse({ showInvoices: "yes" }).success).toBe(false)
   })
 })

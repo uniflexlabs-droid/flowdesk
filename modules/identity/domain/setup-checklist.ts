@@ -52,7 +52,7 @@ export const SETUP_ITEMS: readonly SetupItem[] = [
     href: "/settings/payments",
     roles: MANAGERS,
     unit: "U12",
-    available: false,
+    available: true,
   },
   {
     id: "first-client",

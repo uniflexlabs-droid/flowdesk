@@ -2,7 +2,7 @@ import type { WorkspaceKind, WorkspaceRole } from "@/modules/identity"
 
 // The Settings sections (mvp-plan U12, §3.5) and who sees each. Pages still
 // check access themselves; this only decides what the section nav lists.
-// U12c adds Payments, Documents and Client portal; U12d adds Account.
+// U12d adds Account.
 
 export type SettingsSection = {
   slug: string
@@ -18,6 +18,9 @@ const MANAGERS = ["owner", "admin"] as const satisfies readonly WorkspaceRole[]
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { slug: "workspace", label: "Workspace", group: "Workspace", roles: MANAGERS },
   { slug: "business", label: "Business and tax", group: "Workspace", roles: MANAGERS },
+  { slug: "payments", label: "Payments", group: "Workspace", roles: MANAGERS },
+  { slug: "documents", label: "Documents", group: "Workspace", roles: MANAGERS },
+  { slug: "portal", label: "Client portal", group: "Workspace", roles: MANAGERS },
   // Members read the team list (§3.5, U11b).
   { slug: "team", label: "Team", group: "Workspace", roles: ["owner", "admin", "member"], kinds: ["business"] },
   { slug: "plan", label: "Plan", group: "Workspace", roles: MANAGERS },

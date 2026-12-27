@@ -1,14 +1,40 @@
 import { z } from "zod"
 
 import { WORKSPACE_NAME_MAX, WORKSPACE_NAME_MIN } from "@/modules/identity"
-import { gstinMatchesPan, gstinSchema, gstinStateCode, panSchema, pinSchema } from "@/lib/validators"
+import {
+  gstinMatchesPan,
+  gstinSchema,
+  gstinStateCode,
+  ifscSchema,
+  panSchema,
+  pinSchema,
+  upiSchema,
+} from "@/lib/validators"
 
 import { BRAND_COLORS, LOGO_MAX_BYTES, LOGO_TYPES, type LogoType } from "./domain/branding"
 import { ADDRESS_LINE_MAX, CITY_MAX, GST_RATES_BP, LEGAL_NAME_MAX } from "./domain/business"
+import {
+  DOCUMENT_SERIES,
+  INVOICE_FOOTER_MAX,
+  PAYMENT_TERMS_MAX_DAYS,
+  PREFIX_MAX,
+  PREFIX_RE,
+  SCHEDULE_LABEL_MAX,
+  SCHEDULE_MAX_ITEMS,
+  SCHEDULE_TOTAL_BP,
+  SCHEDULE_TRIGGERS,
+  TERMS_MAX,
+  duplicatePrefixes,
+  normalizePrefix,
+  scheduleTotalBp,
+  type DocumentSeriesKey,
+} from "./domain/documents"
+import { ACCOUNT_NUMBER_RE, BANK_TEXT_MAX, PAYEE_NAME_MAX, normalizeAccountNumber } from "./domain/payments"
 import { stateByCode } from "./domain/states"
 import { TIME_RE, WEEKDAYS, normalizeWorkingDays, startsBeforeEnds, type Weekday } from "./domain/working-hours"
 
-// Settings › Workspace and Settings › Business and tax (mvp-plan U12). The same
+// Settings sections (mvp-plan U12): Workspace, Business and tax, and from
+// U12c Payments, Documents and Client portal. The same
 // schemas drive the forms (U12b) and the use cases (§2.8). Unknown keys
 // (workspaceId, role) are dropped, so they never reach the database. The
 // database repeats every rule as a check (u12_workspace_settings).
@@ -185,3 +211,158 @@ export const saveLogoSchema = z.object({
 })
 
 export type SaveLogoInput = z.infer<typeof saveLogoSchema>
+
+// --- Payments (U12c) -------------------------------------------------------------
+
+export const PAYMENT_MESSAGES = {
+  payeeName: `Use ${PAYEE_NAME_MAX} characters or fewer`,
+  payeeRequired: "Enter the name clients see when they pay",
+  upiRequired: "Enter your UPI ID, or clear the payee name",
+  accountName: `Use ${BANK_TEXT_MAX} characters or fewer`,
+  accountNameRequired: "Enter the account holder's name",
+  accountNumber: "Enter an account number of 9 to 18 digits",
+  accountNumberRequired: "Enter the account number",
+  accountNumberConfirm: "The account numbers don't match",
+  ifscRequired: "Enter the IFSC",
+  bankName: `Use ${BANK_TEXT_MAX} characters or fewer`,
+  bankNameRequired: "Enter the bank's name",
+} as const
+
+const accountNumberSchema = z
+  .string()
+  .transform(normalizeAccountNumber)
+  .refine((value) => ACCOUNT_NUMBER_RE.test(value), { error: PAYMENT_MESSAGES.accountNumber })
+
+/**
+ * Settings › Payments. A blank account number keeps the saved one (the
+ * browser only ever has its last four digits); the use case asks for one when
+ * none is saved. Clearing every bank field removes the bank account.
+ */
+export const paymentDetailsSchema = z
+  .object({
+    upiId: optionalCode(upiSchema),
+    upiPayeeName: optionalText(PAYEE_NAME_MAX, PAYMENT_MESSAGES.payeeName),
+    bankAccountName: optionalText(BANK_TEXT_MAX, PAYMENT_MESSAGES.accountName),
+    bankAccountNumber: optionalCode(accountNumberSchema),
+    bankAccountNumberConfirm: optionalCode(z.string().transform(normalizeAccountNumber)),
+    bankIfsc: optionalCode(ifscSchema),
+    bankName: optionalText(BANK_TEXT_MAX, PAYMENT_MESSAGES.bankName),
+    bankBranch: optionalText(BANK_TEXT_MAX, PAYMENT_MESSAGES.bankName),
+    showUpiOnInvoices: z.boolean(),
+    showBankOnInvoices: z.boolean(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.upiId && !value.upiPayeeName) {
+      ctx.addIssue({ code: "custom", path: ["upiPayeeName"], message: PAYMENT_MESSAGES.payeeRequired })
+    }
+    if (!value.upiId && value.upiPayeeName) {
+      ctx.addIssue({ code: "custom", path: ["upiId"], message: PAYMENT_MESSAGES.upiRequired })
+    }
+    if (value.bankAccountNumber && value.bankAccountNumber !== value.bankAccountNumberConfirm) {
+      ctx.addIssue({ code: "custom", path: ["bankAccountNumberConfirm"], message: PAYMENT_MESSAGES.accountNumberConfirm })
+    }
+    if (hasBankAccount(value)) {
+      if (!value.bankAccountName) {
+        ctx.addIssue({ code: "custom", path: ["bankAccountName"], message: PAYMENT_MESSAGES.accountNameRequired })
+      }
+      if (!value.bankIfsc) ctx.addIssue({ code: "custom", path: ["bankIfsc"], message: PAYMENT_MESSAGES.ifscRequired })
+      if (!value.bankName) ctx.addIssue({ code: "custom", path: ["bankName"], message: PAYMENT_MESSAGES.bankNameRequired })
+    }
+  })
+
+export type PaymentDetailsInput = z.input<typeof paymentDetailsSchema>
+export type PaymentDetailsSettings = z.output<typeof paymentDetailsSchema>
+
+/** Any bank field filled: the studio is keeping (or adding) a bank account. */
+export function hasBankAccount(value: {
+  bankAccountName: string | null
+  bankAccountNumber: string | null
+  bankIfsc: string | null
+  bankName: string | null
+  bankBranch: string | null
+}): boolean {
+  return [value.bankAccountName, value.bankAccountNumber, value.bankIfsc, value.bankName, value.bankBranch].some(
+    (field) => field !== null,
+  )
+}
+
+// --- Documents (U12c) ------------------------------------------------------------
+
+export const DOCUMENT_MESSAGES = {
+  prefix: `Use 1 to ${PREFIX_MAX} capital letters or digits`,
+  prefixTaken: "Another series uses this prefix",
+  paymentTerms: `Enter 0 to ${PAYMENT_TERMS_MAX_DAYS} days`,
+  scheduleLabel: `Use 1 to ${SCHEDULE_LABEL_MAX} characters`,
+  schedulePercent: "Enter a percentage above 0, up to 2 decimals",
+  scheduleTotal: "The schedule must add up to 100%",
+  scheduleItems: `Use 1 to ${SCHEDULE_MAX_ITEMS} payments`,
+  terms: `Use ${TERMS_MAX.toLocaleString("en-IN")} characters or fewer`,
+  footer: `Use ${INVOICE_FOOTER_MAX} characters or fewer`,
+} as const
+
+const prefixSchema = z
+  .string({ error: DOCUMENT_MESSAGES.prefix })
+  .transform(normalizePrefix)
+  .refine((value) => PREFIX_RE.test(value), { error: DOCUMENT_MESSAGES.prefix })
+
+const scheduleItemSchema = z.object({
+  label: z
+    .string({ error: DOCUMENT_MESSAGES.scheduleLabel })
+    .trim()
+    .min(1, { error: DOCUMENT_MESSAGES.scheduleLabel })
+    .max(SCHEDULE_LABEL_MAX, { error: DOCUMENT_MESSAGES.scheduleLabel }),
+  // Whole basis points: 2 decimals of a percent.
+  percentBp: z
+    .number({ error: DOCUMENT_MESSAGES.schedulePercent })
+    .int({ error: DOCUMENT_MESSAGES.schedulePercent })
+    .min(1, { error: DOCUMENT_MESSAGES.schedulePercent })
+    .max(SCHEDULE_TOTAL_BP, { error: DOCUMENT_MESSAGES.schedulePercent }),
+  trigger: z.enum(SCHEDULE_TRIGGERS),
+})
+
+/**
+ * Settings › Documents. ST-03: these are defaults for documents issued from
+ * now on; issued documents keep what they were issued with.
+ */
+export const documentDefaultsSchema = z
+  .object({
+    prefixes: z.object(
+      Object.fromEntries(DOCUMENT_SERIES.map((series) => [series.key, prefixSchema])) as Record<
+        DocumentSeriesKey,
+        typeof prefixSchema
+      >,
+    ),
+    paymentTermsDays: z.coerce
+      .number({ error: DOCUMENT_MESSAGES.paymentTerms })
+      .int({ error: DOCUMENT_MESSAGES.paymentTerms })
+      .min(0, { error: DOCUMENT_MESSAGES.paymentTerms })
+      .max(PAYMENT_TERMS_MAX_DAYS, { error: DOCUMENT_MESSAGES.paymentTerms }),
+    paymentSchedule: z
+      .array(scheduleItemSchema)
+      .min(1, { error: DOCUMENT_MESSAGES.scheduleItems })
+      .max(SCHEDULE_MAX_ITEMS, { error: DOCUMENT_MESSAGES.scheduleItems })
+      .refine((items) => scheduleTotalBp(items) === SCHEDULE_TOTAL_BP, { error: DOCUMENT_MESSAGES.scheduleTotal }),
+    defaultTerms: optionalText(TERMS_MAX, DOCUMENT_MESSAGES.terms),
+    invoiceFooter: optionalText(INVOICE_FOOTER_MAX, DOCUMENT_MESSAGES.footer),
+    /** Left out when the plan doesn't include reminders: the stored value stays. */
+    paymentRemindersEnabled: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const key of duplicatePrefixes(value.prefixes)) {
+      ctx.addIssue({ code: "custom", path: ["prefixes", key], message: DOCUMENT_MESSAGES.prefixTaken })
+    }
+  })
+
+export type DocumentDefaultsInput = z.input<typeof documentDefaultsSchema>
+export type DocumentDefaults = z.output<typeof documentDefaultsSchema>
+
+// --- Client portal (U12c) --------------------------------------------------------
+
+/** What new clients' portals show (U13 copies these). Never gated (PR-BR-05). */
+export const portalDefaultsSchema = z.object({
+  showInvoices: z.boolean(),
+  showProgress: z.boolean(),
+  allowMessages: z.boolean(),
+})
+
+export type PortalDefaults = z.infer<typeof portalDefaultsSchema>

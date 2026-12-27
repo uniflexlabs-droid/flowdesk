@@ -50,11 +50,15 @@ test("a new Business workspace opens on the greeting and its setup checklist (U0
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(GREETING)
   await expect(page.getByText(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} [A-Z][a-z]+$/)).toBeVisible()
 
-  // U11b, U12b: the items with a page so far. A new Business workspace sees
+  // U11b, U12b, U12c: the items with a page so far. A new Business workspace sees
   // the checklist, and every link on the page reaches a real page.
   const checklist = page.getByTestId("setup-checklist")
   await expect(checklist).toBeVisible()
-  await expect(checklist.getByTestId("setup-item")).toHaveText([/Add business details/, /Invite your team/])
+  await expect(checklist.getByTestId("setup-item")).toHaveText([
+    /Add business details/,
+    /Add payment details/,
+    /Invite your team/,
+  ])
   await expectPageLinksResolve(page)
   await expect(page).toHaveTitle(/Dashboard/)
   await expectNoSeriousA11yIssues(page)

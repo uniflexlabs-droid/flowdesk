@@ -9,12 +9,12 @@ const slugs = (input: Parameters<typeof visibleSettingsSections>[0]) =>
 describe("visibleSettingsSections", () => {
   it("gives the Owner and Admins of a Business workspace every section", () => {
     for (const role of ["owner", "admin"] as const) {
-      expect(slugs({ role, kind: "business" })).toEqual(["workspace", "business", "team", "plan"])
+      expect(slugs({ role, kind: "business" })).toEqual(["workspace", "business", "payments", "documents", "portal", "team", "plan"])
     }
   })
 
   it("leaves Team out of a Freelancer workspace", () => {
-    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["workspace", "business", "plan"])
+    expect(slugs({ role: "owner", kind: "freelancer" })).toEqual(["workspace", "business", "payments", "documents", "portal", "plan"])
   })
 
   it("gives a Member only the team list (U12-AC-03)", () => {

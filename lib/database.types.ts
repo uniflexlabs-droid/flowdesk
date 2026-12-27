@@ -443,21 +443,90 @@ export type Database = {
           },
         ]
       }
+      workspace_payment_details: {
+        Row: {
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_branch: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          created_at: string
+          show_bank_on_invoices: boolean
+          show_upi_on_invoices: boolean
+          updated_at: string
+          upi_id: string | null
+          upi_payee_name: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_branch?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          created_at?: string
+          show_bank_on_invoices?: boolean
+          show_upi_on_invoices?: boolean
+          updated_at?: string
+          upi_id?: string | null
+          upi_payee_name?: string | null
+          workspace_id: string
+        }
+        Update: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_branch?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          created_at?: string
+          show_bank_on_invoices?: boolean
+          show_upi_on_invoices?: boolean
+          updated_at?: string
+          upi_id?: string | null
+          upi_payee_name?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_payment_details_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_settings: {
         Row: {
           address_line1: string | null
           address_line2: string | null
           brand_color: string | null
           city: string | null
+          contract_prefix: string
           created_at: string
+          credit_note_prefix: string
           default_gst_rate_bp: number
+          default_payment_schedule: NonNullable<Json>
           default_sac_code: string | null
+          default_terms: string | null
           gst_registered: boolean
           gstin: string | null
+          invoice_footer: string | null
+          invoice_prefix: string
           legal_name: string | null
           logo_path: string | null
           pan: string | null
+          payment_reminders_enabled: boolean
+          payment_terms_days: number
           pin_code: string | null
+          portal_allow_messages: boolean
+          portal_show_invoices: boolean
+          portal_show_progress: boolean
+          quotation_prefix: string
+          receipt_prefix: string
+          retainer_prefix: string
+          scope_prefix: string
           state_code: string | null
           updated_at: string
           work_ends_at: string
@@ -471,15 +540,30 @@ export type Database = {
           address_line2?: string | null
           brand_color?: string | null
           city?: string | null
+          contract_prefix?: string
           created_at?: string
+          credit_note_prefix?: string
           default_gst_rate_bp?: number
+          default_payment_schedule?: NonNullable<Json>
           default_sac_code?: string | null
+          default_terms?: string | null
           gst_registered?: boolean
           gstin?: string | null
+          invoice_footer?: string | null
+          invoice_prefix?: string
           legal_name?: string | null
           logo_path?: string | null
           pan?: string | null
+          payment_reminders_enabled?: boolean
+          payment_terms_days?: number
           pin_code?: string | null
+          portal_allow_messages?: boolean
+          portal_show_invoices?: boolean
+          portal_show_progress?: boolean
+          quotation_prefix?: string
+          receipt_prefix?: string
+          retainer_prefix?: string
+          scope_prefix?: string
           state_code?: string | null
           updated_at?: string
           work_ends_at?: string
@@ -492,15 +576,30 @@ export type Database = {
           address_line2?: string | null
           brand_color?: string | null
           city?: string | null
+          contract_prefix?: string
           created_at?: string
+          credit_note_prefix?: string
           default_gst_rate_bp?: number
+          default_payment_schedule?: NonNullable<Json>
           default_sac_code?: string | null
+          default_terms?: string | null
           gst_registered?: boolean
           gstin?: string | null
+          invoice_footer?: string | null
+          invoice_prefix?: string
           legal_name?: string | null
           logo_path?: string | null
           pan?: string | null
+          payment_reminders_enabled?: boolean
+          payment_terms_days?: number
           pin_code?: string | null
+          portal_allow_messages?: boolean
+          portal_show_invoices?: boolean
+          portal_show_progress?: boolean
+          quotation_prefix?: string
+          receipt_prefix?: string
+          retainer_prefix?: string
+          scope_prefix?: string
           state_code?: string | null
           updated_at?: string
           work_ends_at?: string

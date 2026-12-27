@@ -23,7 +23,7 @@ const track = vi.fn(async () => {})
 vi.mock("@/lib/analytics", () => ({ track: (...args: unknown[]) => track(...(args as [])) }))
 
 const settings = await import("../server")
-const { businessSchema, workspaceSchema } = await import("../schemas")
+const { businessSchema, documentDefaultsSchema, paymentDetailsSchema, portalDefaultsSchema, workspaceSchema } = await import("../schemas")
 const { loadMembership } = await import("@/lib/auth/guards")
 const { movedHandlePath } = await import("@/lib/auth/handle-path")
 const { rateLimitKey } = await import("@/lib/rate-limit")
@@ -243,5 +243,151 @@ describe("convertToBusiness (ST-05)", () => {
   it("is FORBIDDEN for an Admin", async () => {
     const result = await settings.convertToBusiness(ctx(admin))
     expect(!result.ok && result.error).toMatchObject({ code: "FORBIDDEN", message: "Only the Owner can switch to Business" })
+  })
+})
+
+// --- U12c (docs/specs/U12c-payments-documents-portal.md) ----------------------------
+
+describe("payment details (Q-10)", () => {
+  const blank = {
+    upiId: "",
+    upiPayeeName: "",
+    bankAccountName: "",
+    bankAccountNumber: "",
+    bankAccountNumberConfirm: "",
+    bankIfsc: "",
+    bankName: "",
+    bankBranch: "",
+    showUpiOnInvoices: true,
+    showBankOnInvoices: true,
+  }
+  const bank = {
+    bankAccountName: "Pixel Works LLP",
+    bankAccountNumber: "50100123456789",
+    bankAccountNumberConfirm: "50100123456789",
+    bankIfsc: "HDFC0001234",
+    bankName: "HDFC Bank",
+  }
+  const input = (values: object) => paymentDetailsSchema.parse({ ...blank, ...values })
+
+  it("is NOT_FOUND for a Member and a client: only managers can read it", async () => {
+    for (const user of [member, client]) {
+      const result = await settings.loadPaymentDetails(ctx(user))
+      expect(!result.ok && result.error.code).toBe("NOT_FOUND")
+    }
+    expect(await settings.paymentDetailsDone({ supabase: member.client, workspaceId })).toBe(false)
+  })
+
+  it("asks for an account number when none is saved", async () => {
+    const result = await settings.updatePaymentDetails(ctx(owner), input({ ...bank, bankAccountNumber: "", bankAccountNumberConfirm: "" }))
+    expect(!result.ok && result.error).toMatchObject({
+      code: "VALIDATION",
+      fieldErrors: { bankAccountNumber: ["Enter the account number"] },
+    })
+  })
+
+  it("saves UPI and bank details, returns the number masked only, and the checklist item is done", async () => {
+    expect(await settings.paymentDetailsDone({ supabase: owner.client, workspaceId })).toBe(false)
+    const saved = await settings.updatePaymentDetails(
+      ctx(admin),
+      input({ ...bank, upiId: "pixel@okaxis", upiPayeeName: "Pixel Works", showBankOnInvoices: false }),
+    )
+    expect(saved.ok).toBe(true)
+    expect(track).toHaveBeenCalledWith("settings_updated", expect.objectContaining({ workspaceId, section: "payments" }))
+
+    const loaded = await settings.loadPaymentDetails(ctx(owner))
+    expect(loaded.ok && loaded.data).toMatchObject({
+      upiId: "pixel@okaxis",
+      bankAccountNumberMasked: "•••• 6789",
+      bankIfsc: "HDFC0001234",
+      showBankOnInvoices: false,
+      complete: true,
+    })
+    expect(JSON.stringify(loaded)).not.toContain("50100123456789")
+    expect(await settings.paymentDetailsDone({ supabase: owner.client, workspaceId })).toBe(true)
+  })
+
+  it("keeps the saved number when left blank, and removes the account when every bank field is cleared", async () => {
+    const kept = await settings.updatePaymentDetails(
+      ctx(owner),
+      input({ ...bank, bankAccountNumber: "", bankAccountNumberConfirm: "", bankBranch: "Andheri East", upiId: "pixel@okaxis", upiPayeeName: "Pixel Works" }),
+    )
+    expect(kept.ok).toBe(true)
+    const row = await adminClient().from("workspace_payment_details").select("*").eq("workspace_id", workspaceId).single()
+    expect(row.data).toMatchObject({ bank_account_number: "50100123456789", bank_branch: "Andheri East" })
+
+    const removed = await settings.updatePaymentDetails(ctx(owner), input({ upiId: "pixel@okaxis", upiPayeeName: "Pixel Works" }))
+    expect(removed.ok).toBe(true)
+    const after = await adminClient().from("workspace_payment_details").select("*").eq("workspace_id", workspaceId).single()
+    expect(after.data).toMatchObject({ bank_account_number: null, bank_ifsc: null, bank_name: null, upi_id: "pixel@okaxis" })
+  })
+
+  it("is FORBIDDEN for a Member", async () => {
+    const result = await settings.updatePaymentDetails(ctx(member), input({ upiId: "thief@okaxis", upiPayeeName: "Thief" }))
+    expect(!result.ok && result.error.code).toBe("FORBIDDEN")
+  })
+})
+
+describe("updateDocumentDefaults and updatePortalDefaults", () => {
+  const documents = {
+    prefixes: { invoice: "PW", retainer: "PWR", creditNote: "PWC", receipt: "PWP", quotation: "EST", scope: "SOW", contract: "CTR" },
+    paymentTermsDays: 30,
+    paymentSchedule: [
+      { label: "Advance", percentBp: 4000, trigger: "on_signing" },
+      { label: "Balance", percentBp: 6000, trigger: "manual" },
+    ],
+    defaultTerms: "Fifty percent up front.",
+    invoiceFooter: "Thank you.",
+  }
+
+  it("saves the defaults (without touching reminders) and loadSettings returns them", async () => {
+    const before = await settings.loadSettings(ctx(owner))
+    const reminders = before.ok && before.data.documents.paymentRemindersEnabled
+
+    const result = await settings.updateDocumentDefaults(ctx(owner), documentDefaultsSchema.parse(documents))
+    expect(result.ok).toBe(true)
+    expect(track).toHaveBeenCalledWith("settings_updated", expect.objectContaining({ workspaceId, section: "documents" }))
+
+    const loaded = await settings.loadSettings(ctx(owner))
+    expect(loaded.ok && loaded.data.documents).toMatchObject({
+      prefixes: documents.prefixes,
+      paymentTermsDays: 30,
+      paymentSchedule: documents.paymentSchedule,
+      defaultTerms: "Fifty percent up front.",
+      invoiceFooter: "Thank you.",
+      paymentRemindersEnabled: reminders,
+    })
+  })
+
+  it("refuses turning reminders on without invoices.reminders, and turning them off always works (rule 9)", async () => {
+    await addTestOverride(workspaceId, "invoices.reminders", { enabled: false })
+    const off = await settings.updateDocumentDefaults(ctx(owner), documentDefaultsSchema.parse({ ...documents, paymentRemindersEnabled: false }))
+    expect(off.ok).toBe(true)
+    const on = await settings.updateDocumentDefaults(ctx(owner), documentDefaultsSchema.parse({ ...documents, paymentRemindersEnabled: true }))
+    expect(!on.ok && on.error).toMatchObject({ code: "LIMIT_REACHED", message: settings.REMINDERS_NOT_IN_PLAN_MESSAGE })
+
+    const loaded = await settings.loadSettings(ctx(owner))
+    expect(loaded.ok && loaded.data.documents).toMatchObject({ paymentRemindersEnabled: false, canRemind: false })
+    await addTestOverride(workspaceId, "invoices.reminders", { enabled: true })
+  })
+
+  it("is FORBIDDEN for a Member, and VALIDATION for shared prefixes that skipped the schema", async () => {
+    const forbidden = await settings.updateDocumentDefaults(ctx(member), documentDefaultsSchema.parse(documents))
+    expect(!forbidden.ok && forbidden.error.code).toBe("FORBIDDEN")
+
+    const parsed = documentDefaultsSchema.parse(documents)
+    const shared = await settings.updateDocumentDefaults(ctx(owner), { ...parsed, prefixes: { ...parsed.prefixes, creditNote: "PW" } })
+    expect(!shared.ok && shared.error.code).toBe("VALIDATION")
+  })
+
+  it("saves portal defaults for an Admin, FORBIDDEN for a Member", async () => {
+    const values = portalDefaultsSchema.parse({ showInvoices: false, showProgress: true, allowMessages: false })
+    expect((await settings.updatePortalDefaults(ctx(admin), values)).ok).toBe(true)
+    expect(track).toHaveBeenCalledWith("settings_updated", expect.objectContaining({ workspaceId, section: "portal" }))
+    const loaded = await settings.loadSettings(ctx(owner))
+    expect(loaded.ok && loaded.data.portal).toEqual({ showInvoices: false, showProgress: true, allowMessages: false })
+
+    const forbidden = await settings.updatePortalDefaults(ctx(member), values)
+    expect(!forbidden.ok && forbidden.error.code).toBe("FORBIDDEN")
   })
 })

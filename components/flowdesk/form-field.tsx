@@ -4,7 +4,7 @@
 // Shared by the auth pages and module forms (moved from app/auth in U12b).
 
 import { useId } from "react"
-import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
+import { get, type FieldValues, type Path, type UseFormReturn } from "react-hook-form"
 import { cn } from "cn"
 
 import { Input } from "@/components/ui/input"
@@ -39,7 +39,8 @@ export function FormField<TValues extends FieldValues>({
   ...inputProps
 }: FormFieldProps<TValues>) {
   const id = useId()
-  const error = form.formState.errors[name]?.message
+  // By path, so nested names like `prefixes.invoice` find their error.
+  const error: unknown = (get(form.formState.errors, name) as { message?: unknown } | undefined)?.message
   const message = typeof error === "string" ? error : undefined
   const describedBy = message ? `${id}-error` : hint ? `${id}-hint` : undefined
 
