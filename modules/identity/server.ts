@@ -50,3 +50,15 @@ export {
   type LoadInvitePageContext,
 } from "./application/load-invite-page"
 export { acceptInvite, type AcceptInviteContext, type AcceptInviteOutput } from "./application/accept-invite"
+
+// Settings › Account (U12e)
+export { ACCOUNT_ERRORS, type AccountContext } from "./application/account-context"
+export { loadAccount, type Account } from "./application/load-account"
+export { updateProfile } from "./application/update-profile"
+export { createAvatarUpload, removeAvatar, saveAvatar, type AvatarUpload } from "./application/avatar"
+export { changeEmail } from "./application/change-email"
+export { changePassword } from "./application/change-password"
+export { sendPasswordLink } from "./application/send-password-link"
+export { unlinkGoogle } from "./application/unlink-google"
+export { signOutOtherDevices } from "./application/sign-out-others"
+export { finishGoogleLink, type GoogleLinkOutcome } from "./application/finish-google-link"

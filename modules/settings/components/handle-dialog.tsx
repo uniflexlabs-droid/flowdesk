@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { handleSchema, type HandleInput } from "../schemas"
-import { SectionCard } from "./section-card"
+import { SectionCard } from "@/components/flowdesk/section-card"
 import { SAVE_FAILED_MESSAGE, applyServerErrors, type WorkspaceActions } from "./settings-types"
 
 // The workspace link (ST-04, U12-AC-02): the address in mono and "Change",

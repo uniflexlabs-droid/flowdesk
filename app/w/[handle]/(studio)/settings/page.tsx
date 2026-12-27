@@ -6,8 +6,8 @@ import { settingsLandingSlug } from "@/modules/settings"
 
 import { loadShell } from "../_shell/load-shell"
 
-// /settings: the Owner and Admins land on Workspace. Members have no Settings
-// page of their own until U12d adds Account, so they get the 404 (U12-AC-03).
+// /settings: the Owner and Admins land on Workspace, Members on their Account
+// (U12e). Anyone else gets the 404 (U12-AC-03).
 
 export default function SettingsIndexPage({ params }: PageProps<"/w/[handle]/settings">) {
   return (

@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.verifyOtp({
+  const { data, error } = await supabase.auth.verifyOtp({
     type: type as EmailOtpType,
     token_hash: tokenHash,
   })
@@ -55,8 +55,12 @@ export async function GET(request: NextRequest) {
   switch (type) {
     case "recovery":
       return to("/auth/update-password")
-    case "email_change":
-      return to(await resolvePostAuthPath(supabase, next, { notice: "email-changed", requestId }))
+    case "email_change": {
+      // Both addresses confirm a change (double_confirm_changes). The first
+      // link returns no session: the change waits for the other one.
+      const notice = data.session ? "email-changed" : "email-change-half"
+      return to(await resolvePostAuthPath(supabase, next, { notice, requestId }))
+    }
     case "signup": {
       await trackAccountCreated(supabase, "password")
       return to(await resolvePostAuthPath(supabase, next, { notice: "email-confirmed", requestId }))

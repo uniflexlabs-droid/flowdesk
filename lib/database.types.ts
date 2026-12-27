@@ -267,7 +267,7 @@ export type Database = {
       }
       profiles: {
         Row: {
-          avatar_url: string | null
+          avatar_path: string | null
           created_at: string
           full_name: string | null
           id: string
@@ -276,7 +276,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          avatar_url?: string | null
+          avatar_path?: string | null
           created_at?: string
           full_name?: string | null
           id: string
@@ -284,7 +284,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          avatar_url?: string | null
+          avatar_path?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
@@ -851,6 +851,7 @@ export type Database = {
         Args: { p_name: string; p_time_zone: string; p_workspace_id: string }
         Returns: undefined
       }
+      verify_my_password: { Args: { p_password: string }; Returns: boolean }
       workspace_entitlements: {
         Args: { p_workspace_id: string }
         Returns: {
