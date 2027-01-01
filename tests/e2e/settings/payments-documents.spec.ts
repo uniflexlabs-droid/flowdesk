@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
+
+import { expect, test } from "../helpers/streaming"
 
 import * as fixtures from "../../fixtures/factories"
 import { expectNoSeriousA11yIssues } from "../helpers/axe"
