@@ -49,3 +49,13 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm test:int && pnpm db:test && pnp
 and CI's `ci` check is green on this branch's PR, then on PR #30.
 
 **Report back:** the cause, with the CI evidence · files changed · test results (passed / failed / not run) · CI run IDs · deviations · follow-ups. Update STATE.md: close Q-11 with its cause, the last verified state, and a decision row if the probe stays in the specs.
+
+## As built
+
+- **Cause confirmed** by the probe on CI (run 53166893987, cancelled at the 30-minute job limit after the probe's failures and retries) and locally. Three triggers, not one:
+  1. `ShellRequestId` → `ShellProvider` state: studio pages' own sections (`B:3`). Fixed: the request ID lives in a store outside React state (`useSyncExternalStore`), created per provider, so per request on the server and per tab in the browser.
+  2. `AuthNotice`'s `router.replace` removing `?notice=`: every onboarding test (`B:1`, the form), and any page reached with a notice. Fixed: the toast shows at once; the URL waits until the HTML is in and no streamed section is waiting (capped at 5 s).
+  3. A studio page answering with the 404 after the sidebar began streaming: Next drops the pending sidebar on the client. Inside Next, so not fixed here (founder): the probe excuses it only in the two named 404 tests (`NOT_FOUND_AFTER_STREAMING`), and only on pages that end on the 404 heading. Follow-up F-03 in STATE.
+- **Added at the founder's request:** `tests/e2e/shell/not-found-leak.spec.ts` checks that the raw HTML, RSC and prefetch responses, and every response the browser gets, carry none of the refused workspace's or page's data.
+- **Regression spec:** throttling reproduces trigger 1; trigger 2 reproduces only unthrottled, so the onboarding case loads `/onboarding?notice=email-confirmed` first without throttling.
+- **Deviation:** the probe stays in the specs from step 1 and fails on any client-rendered boundary; `tests/e2e/shell/streaming.spec.ts` uses it too.
