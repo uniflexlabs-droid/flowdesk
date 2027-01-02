@@ -128,6 +128,21 @@ async function attachReport(testInfo: TestInfo, events: StreamEvent[], consoleEn
   }
 }
 
+/**
+ * The annotation a test adds to excuse client-rendered boundaries on its 404
+ * pages only. A studio page that answers with the 404 after the sidebar began
+ * streaming makes Next replace the studio tree with the not-found page on the
+ * client; the pending sidebar is dropped, not shown twice (founder, Q-11).
+ * Events are still recorded and attached. Only pages that end on the 404
+ * heading are excused; anything else in the test still fails it.
+ */
+export const NOT_FOUND_AFTER_STREAMING = {
+  type: "stream-probe",
+  description: "Next drops pending sections when a page answers with the 404 after streaming (Q-11)",
+} as const
+
+const NOT_FOUND_HEADING = "Page not found"
+
 export const test = base.extend<{ streamProbe: void }>({
   streamProbe: [
     async ({ context }, use, testInfo) => {
@@ -137,7 +152,26 @@ export const test = base.extend<{ streamProbe: void }>({
         events.push(event)
       })
       await context.addInitScript(installProbe)
+      // Pathnames whose page ended on the 404 heading.
+      const notFoundPaths = new Set<string>()
+      const notFoundChecks: Promise<unknown>[] = []
+      const excusesNotFound = testInfo.annotations.some((a) => a.type === NOT_FOUND_AFTER_STREAMING.type)
       const watch = (page: import("@playwright/test").Page) => {
+        if (excusesNotFound) {
+          page.on("domcontentloaded", () => {
+            const path = new URL(page.url()).pathname
+            notFoundChecks.push(
+              page
+                .waitForFunction(
+                  (heading) => [...document.querySelectorAll("h1")].some((h) => h.textContent?.trim() === heading),
+                  NOT_FOUND_HEADING,
+                  { timeout: 5000 },
+                )
+                .then(() => notFoundPaths.add(path))
+                .catch(() => {}),
+            )
+          })
+        }
         page.on("console", (message) => {
           if (message.type() === "error" || message.type() === "warning") {
             consoleEntries.push({ type: message.type(), text: message.text().slice(0, 2000), url: page.url() })
@@ -153,7 +187,12 @@ export const test = base.extend<{ streamProbe: void }>({
       await use()
 
       await attachReport(testInfo, events, consoleEntries)
-      const clientRendered = events.filter((e) => e.kind === "client-rendered")
+      await Promise.allSettled(notFoundChecks)
+      const clientRendered = events.filter((e) => e.kind === "client-rendered" && !notFoundPaths.has(e.url))
+      const excused = events.filter((e) => e.kind === "client-rendered" && notFoundPaths.has(e.url))
+      if (excused.length > 0) {
+        await testInfo.attach("streamed-boundaries-excused-404", { body: summarize(excused), contentType: "text/plain" })
+      }
       if (clientRendered.length > 0) {
         // One line per test in CI's log, so a run can be read without the report.
         console.log(`[q11] ${testInfo.project.name} › ${testInfo.title}\n${summarize(clientRendered)}`)

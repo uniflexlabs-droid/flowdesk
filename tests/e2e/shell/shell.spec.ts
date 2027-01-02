@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 
-import { expect, test } from "../helpers/streaming"
+import { NOT_FOUND_AFTER_STREAMING, expect, test } from "../helpers/streaming"
 import { expectNoSeriousA11yIssues } from "../helpers/axe"
 import { addMember, cleanupAll, createAccountIn, createOwnerAccount, testIp } from "../helpers/auth-admin"
 import { accountMenuTrigger, logOutFromShell, navigationPanel, openAccountMenu } from "../helpers/shell"
@@ -91,7 +91,10 @@ test("a person in several workspaces switches from the account menu, and it is r
   await expect(page).toHaveURL(new RegExp(`/w/${clientStudio.handle}/portal$`))
 })
 
-test("someone else's workspace shows the same 404 as one that doesn't exist (U09-AC-03)", async ({ page }) => {
+test(
+  "someone else's workspace shows the same 404 as one that doesn't exist (U09-AC-03)",
+  { annotation: NOT_FOUND_AFTER_STREAMING },
+  async ({ page }) => {
   const owner = await createOwnerAccount("shell-404-me")
   const other = await createOwnerAccount("shell-404-other")
   await signIn(page, owner.email, owner.password)
@@ -109,7 +112,8 @@ test("someone else's workspace shows the same 404 as one that doesn't exist (U09
 
   await page.getByRole("link", { name: "Go to my workspace" }).click()
   await expect(page).toHaveURL(new RegExp(`/w/${owner.handle}/dashboard$`))
-})
+  },
+)
 
 test("mobile navigation at 360px opens in a sheet and closes", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })

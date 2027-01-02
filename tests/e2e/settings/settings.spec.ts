@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 
-import { expect, test } from "../helpers/streaming"
+import { NOT_FOUND_AFTER_STREAMING, expect, test } from "../helpers/streaming"
 import * as fixtures from "../../fixtures/factories"
 import { expectNoSeriousA11yIssues } from "../helpers/axe"
 import {
@@ -263,7 +263,10 @@ test("an Admin edits settings but can't switch to Business", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Switch to Business" })).toHaveCount(0)
 })
 
-test("a Member gets the 404 on every workspace settings page (U12-AC-03)", async ({ page }) => {
+test(
+  "a Member gets the 404 on every workspace settings page (U12-AC-03)",
+  { annotation: NOT_FOUND_AFTER_STREAMING },
+  async ({ page }) => {
   const owner = await createOwnerAccount("settings-member-studio")
   const member = await createAccountIn("settings-member", owner.workspaceId, "member")
   await signInThroughUi(page, member.email, member.password)
@@ -276,4 +279,5 @@ test("a Member gets the 404 on every workspace settings page (U12-AC-03)", async
     await expect(page.getByRole("heading", { name: NOT_FOUND }), section).toBeVisible()
   }
   // U12e: /settings itself is their Account now (tests/e2e/settings/account.spec.ts).
-})
+  },
+)
